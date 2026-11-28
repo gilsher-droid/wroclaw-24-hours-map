@@ -13,7 +13,7 @@ if (!is_dir($private) || !is_file($private . '/server-key')) { http_response_cod
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
 ini_set('session.use_trans_sid', '0');
-ini_set('session.gc_maxlifetime', '28800');
+ini_set('session.gc_maxlifetime', '86400');
 // Never trust proxy headers supplied by a visitor. Production must terminate HTTPS here.
 $localTest = PHP_SAPI === 'cli-server' && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true);
 if (!$localTest && (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS'] === 'off')) { http_response_code(400); exit('HTTPS required.'); }
@@ -43,11 +43,13 @@ require_once __DIR__.'/owner-access.php';
 $user=null;$key=(string)($_SESSION['user']??'');
 if(preg_match('/^[a-f0-9]{64}$/',$key)){
  $candidate=readRecord($private.'/users/'.$key.'.json');
- if($candidate && accessCredentialValid($candidate) && !($candidate['disabled']??false) && (int)($candidate['sessionVersion']??0)===(int)($_SESSION['version']??-1) && (int)($_SESSION['issued']??0)>time()-28800) $user=$candidate;
+ if($candidate && accessCredentialValid($candidate) && !($candidate['disabled']??false) && (int)($candidate['sessionVersion']??0)===(int)($_SESSION['version']??-1) && (int)($_SESSION['issued']??0)>time()-((($candidate['role']??'')==='owner-admin')?86400:28800)) $user=$candidate;
 }
 require_once __DIR__.'/owner-admin.php';
 require_once __DIR__.'/map-usage.php';
 require_once __DIR__.'/owner-requests.php';
+require_once __DIR__.'/payment-dispatch.php';
+require_once __DIR__.'/access-retirement.php';
 require_once __DIR__.'/nearby-route.php';
 $isAdmin=isOwnerAdmin($user);$managedOwner='';$managedUser=null;
 $action=(string)($_GET['action']??'');$method=$_SERVER['REQUEST_METHOD']??'GET';$error='';
@@ -84,6 +86,8 @@ if ($action==='owner-entry') {
  header('Location: '.$target,true,303);exit;
 }
 
+if(str_starts_with($action,'access-close-'))retireTripDispatch($private,$key,$user,$action,$method);
+if(str_starts_with($action,'pay-'))mapPayDispatch($private,$key,$user,$action,$method);
 if($user&&!$isAdmin)approvalRequireMap($private,$key,$user);
 if($action==='usage-activate')personalUsageActivate($private,$key,$user,$method);
 if($action==='requests'||str_starts_with($action,'request-'))approvalDispatch($private,$key,$user,$action,$method);

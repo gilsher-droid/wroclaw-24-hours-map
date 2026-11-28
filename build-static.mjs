@@ -100,6 +100,7 @@ for (const file of [
   "access.html",
   "access.css",
   "checkout.html",
+  "checkout-personal-maps.js",
   "premium.css",
   "premium.js",
   "lifestyle.css",

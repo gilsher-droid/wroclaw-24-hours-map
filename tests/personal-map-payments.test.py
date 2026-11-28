@@ -1,0 +1,171 @@
+"""Real PHP routes and sessions with a synthetic provider transport. No external calls or charges."""
+import importlib.util, pathlib, json, shutil, re, unittest, http.cookiejar, urllib.request, time
+from urllib.parse import urlencode
+spec=importlib.util.spec_from_file_location('approval',pathlib.Path(__file__).with_name('personal-trip-approval.test.py'))
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+class Payments(unittest.TestCase):
+ req=m.Approval.req
+ login=m.Approval.login
+ key=m.Approval.key
+ get=m.Approval.get
+ post=m.Approval.post
+ sign_owner=m.Approval.sign_owner
+ tearDownClass=classmethod(m.Approval.tearDownClass.__func__)
+ @classmethod
+ def setUpClass(cls):
+  m.Approval.setUpClass.__func__(cls)
+  path=cls.root/'public/personal-trips/payments.php';s=path.read_text()
+  start=s.index('function mapPayApi(');end=s.index('\nfunction mapPayToken(',start)
+  # Replace only the network adapter in the isolated test copy. Production has fixed PayPal HTTPS origins.
+  s=s[:start]+'''function mapPayApi(array $c,string $method,string $path,array|object|null $body=null,string $idempotency=''): array {
+    $file=dirname(__DIR__,2).'/provider.json';$v=json_decode(file_get_contents($file),true);
+    $v['calls'][]=[$method,$path,$idempotency];
+    if(str_ends_with($path,'/webhooks')){$out=$method==='GET'?['webhooks'=>[]]:['id'=>'WEBHOOK12345']+$body;}
+    elseif(str_ends_with($path,'/verify-webhook-signature')){$out=['verification_status'=>$v['signature']??'FAILURE'];}
+    elseif($path==='/v2/checkout/orders'&&$method==='POST'){
+        if(!isset($v['order']))$v['order']=['id'=>'TESTORDER12345','status'=>'CREATED','purchase_units'=>$body['purchase_units']];
+        $out=$v['order'];
+    }elseif(str_ends_with($path,'/capture')){
+        $v['captures']=($v['captures']??0)+1;
+        $u=$v['order']['purchase_units'][0];
+        $v['order']['status']='COMPLETED';
+        $v['order']['purchase_units'][0]['payments']['captures']=[['id'=>'CAPTURE12345','status'=>$v['captureStatus']??'COMPLETED','final_capture'=>true,'amount'=>$u['amount']]];
+        $out=$v['order'];
+    }else {$out=$v['order'];}
+    file_put_contents($file,json_encode($v));
+    if(str_ends_with($path,'/capture')&&($v['timeout']??false))throw new RuntimeException('Synthetic timeout after provider completed capture.');
+    return $out;
+}'''+s[end:];path.write_text(s)
+  # Base starts its server to test readiness; restart after replacing the transport.
+  import subprocess, socket
+  cls.server.terminate();cls.server.wait()
+  port=int(cls.base.split(':')[2].split('/')[0])
+  cls.server=subprocess.Popen([m.m.module.PHP,'-d','opcache.enable_cli=0','-d','display_errors=0','-S',f'127.0.0.1:{port}','-t',str(cls.root/'public')],stdout=cls.log,stderr=cls.log)
+  for _ in range(60):
+   try:urllib.request.urlopen(cls.base,timeout=.5);break
+   except Exception:time.sleep(.1)
+ def setUp(self):
+  m.Approval.setUp(self)
+  shutil.rmtree(self.private/'payments',ignore_errors=True)
+  self.cfg={'enabled':True,'mode':'live','client_id':'synthetic-client-id-long-enough','client_secret':'synthetic-secret-long-enough','merchant_id':'MERCHANT12345','webhook_id':'WEBHOOK12345'}
+  (self.private/'payments-config.php').write_text('<?php return '+self.php_array(self.cfg)+';')
+  (self.root/'provider.json').write_text(json.dumps({'calls':[]}))
+  self.sign_owner()
+  self.post('request-decision',decision='approved')
+ def php_array(self,d):return '['+','.join(json.dumps(k)+'=>'+('true' if v is True else 'false' if v is False else json.dumps(v)) for k,v in d.items())+']'
+ def pay(self,action,**kw):return self.req(self.client,'?action='+action,urlencode({'csrf':self.csrf,**kw}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
+ def quote(self):
+  if not (self.private/'payments/policy.json').exists():self.assertEqual(self.pay('pay-activate')[0],200)
+  args={'reference':self.ref,'prices':'EUR 50\nPLN 220.00\nILS 200.00','scope':'Synthetic planning scope','delivery':'Synthetic delivery and revisions','cancellation':'Synthetic cancellation and refund terms','validDays':'7','termsLanguageConfirmed':'1'}
+  result=self.pay('pay-create',**args);self.assertEqual(result[0],200,result[1])
+  q=json.loads(next((self.private/'payments/quotes').glob('*.json')).read_text())
+  body=self.get('?action=pay-owner')[1].decode();token=re.search(r'action=pay-quote&amp;token=([a-f0-9.]+)',body)[1]
+  self.q=q;self.token=token;return q
+ def new_customer(self):
+  self.client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+  status,body,_=self.get('?action=pay-quote&token='+self.token);self.assertEqual(status,200)
+  self.csrf=re.search(b'name="csrf-token" content="([^"]+)"',body)[1].decode()
+ def accept(self,currency='EUR'):
+  result=self.pay('pay-accept',token=self.token,accept='1',currency=currency);self.assertEqual(result[0],200,result[1])
+ def order(self):
+  result=self.pay('pay-order',token=self.token);self.assertEqual(result[0],200,result[1]);return json.loads(result[1])['orderId']
+ def provider(self,change):
+  p=self.root/'provider.json';v=json.loads(p.read_text());change(v);p.write_text(json.dumps(v))
+ def qread(self):return json.loads((self.private/'payments/quotes'/f'{self.q["id"]}.json').read_text())
+ def capture(self,**kw):return self.pay('pay-capture',token=self.token,orderId='TESTORDER12345',**kw)
+ def prep(self):self.client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()));self.sign_owner();return self.post('request-start')
+ def ready_order(self):self.quote();self.new_customer();self.accept();self.order();self.provider(lambda v:v['order'].update(status='APPROVED'))
+ def test_paid_flow_is_owner_approved_accepted_exact_currency_and_idempotent(self):
+  self.ready_order();self.assertEqual(self.capture()[0],200);self.assertEqual(self.capture()[0],200)
+  self.assertEqual(self.qread()['state'],'paid');self.assertEqual(json.loads((self.root/'provider.json').read_text())['captures'],1)
+  self.assertEqual(self.prep()[0],200)
+  self.assertEqual(self.post('request-provision',username='newcustomer',route=json.dumps(self.route))[0],200)
+ def test_payment_gate_preserves_existing_maps_and_blocks_new_preparation(self):
+  self.assertEqual(self.pay('pay-activate')[0],200)
+  self.assertEqual(self.post('request-start')[0],409)
+  fresh=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+  self.assertTrue(self.login(fresh,'alice'));self.assertEqual(self.req(fresh,'?action=album')[0],200)
+ def test_explicit_acceptance_and_offered_currency_required(self):
+  self.quote();self.new_customer()
+  self.assertEqual(self.pay('pay-order',token=self.token)[0],409)
+  self.assertEqual(self.pay('pay-accept',token=self.token,accept='1',currency='USD')[0],409)
+  self.assertEqual(self.pay('pay-accept',token=self.token,accept='0',currency='EUR')[0],409)
+  self.accept('PLN');self.assertEqual(self.pay('pay-accept',token=self.token,accept='1',currency='EUR')[0],409)
+  self.assertEqual(self.order(),'TESTORDER12345')
+  self.assertEqual(json.loads((self.root/'provider.json').read_text())['order']['purchase_units'][0]['amount'],{'currency_code':'PLN','value':'220.00'})
+ def test_forged_token_bad_csrf_and_customer_owner_actions_rejected(self):
+  self.quote();self.new_customer()
+  self.assertEqual(self.pay('pay-accept',token=self.token[:-1]+'z',accept='1',currency='EUR')[0],409)
+  self.assertEqual(self.pay('pay-accept',token=self.token,csrf='wrong',accept='1',currency='EUR')[0],403)
+  self.assertEqual(self.pay('pay-activate')[0],403)
+  self.assertEqual(self.get('?action=pay-owner')[0],403)
+ def test_pending_never_authorizes_preparation(self):
+  self.ready_order();self.provider(lambda v:v.update(captureStatus='PENDING'))
+  self.assertEqual(self.capture()[0],200);self.assertNotEqual(self.qread()['state'],'paid');self.assertEqual(self.prep()[0],409)
+ def test_wrong_amount_currency_or_merchant_never_authorizes(self):
+  for field in ['value','currency_code','merchant_id','custom_id']:
+   with self.subTest(field=field):
+    self.setUp();self.ready_order()
+    def change(v):
+     u=v['order']['purchase_units'][0]
+     if field=='merchant_id':u['payee'][field]='OTHER12345'
+     elif field=='custom_id':u[field]='wrong'
+     else:u['amount'][field]='1.00' if field=='value' else 'USD'
+    self.provider(change);self.assertEqual(self.capture()[0],409);self.assertNotEqual(self.qread()['state'],'paid')
+ def test_timeout_after_capture_recovers_without_second_charge(self):
+  self.ready_order();self.provider(lambda v:v.update(timeout=True))
+  self.assertEqual(self.capture()[0],503)
+  self.assertEqual(self.pay('pay-status',token=self.token)[0],200)
+  self.assertEqual(self.qread()['state'],'paid');self.assertEqual(self.capture()[0],200)
+  self.assertEqual(json.loads((self.root/'provider.json').read_text())['captures'],1)
+ def test_expired_quote_cannot_accept_or_create_order(self):
+  self.quote();p=self.private/'payments/quotes'/f'{self.q["id"]}.json';q=self.qread();q['expiresAt']=1;p.write_text(json.dumps(q));self.new_customer()
+  self.assertEqual(self.pay('pay-accept',token=self.token,accept='1',currency='EUR')[0],409)
+ def test_capture_after_expiry_is_not_submitted(self):
+  self.ready_order();p=self.private/'payments/quotes'/f'{self.q["id"]}.json';q=self.qread();q['expiresAt']=1;p.write_text(json.dumps(q))
+  self.assertEqual(self.capture()[0],409);self.assertNotIn('captures',json.loads((self.root/'provider.json').read_text()))
+ def test_quote_immutable_duplicate_prevented_and_private_details_absent(self):
+  self.quote();self.assertEqual(self.pay('pay-create',reference=self.ref,prices='EUR 1.00',scope='x',delivery='x',cancellation='x',validDays=7,termsLanguageConfirmed='1')[0],409)
+  self.new_customer();body=self.get('?action=pay-quote&token='+self.token)[1]
+  self.assertNotIn(b'synthetic@example.invalid',body);self.assertNotIn(b'passwordHash',body);self.assertNotIn(b'synthetic-secret',body)
+ def test_refund_or_reversal_holds_new_preparation(self):
+  self.ready_order();self.capture()
+  self.provider(lambda v:v['order']['purchase_units'][0]['payments']['captures'][0].update(status='REFUNDED'))
+  self.assertEqual(self.prep()[0],409);self.assertEqual(self.qread()['state'],'needs-review')
+ def test_cancellation_of_unpaid_quote_revokes_token(self):
+  self.quote();self.assertEqual(self.pay('pay-void',id=self.q['id'])[0],200);self.new_customer()
+  self.assertEqual(self.pay('pay-accept',token=self.token,accept='1',currency='EUR')[0],409)
+ def test_new_quote_cannot_be_prepared_without_payment(self):
+  self.quote();self.assertEqual(self.post('request-start')[0],409)
+  self.assertEqual(self.post('request-provision',username='newcustomer',route=json.dumps(self.route))[0],409)
+ def test_unsigned_webhook_does_not_change_payment(self):
+  self.quote();before=self.qread()
+  self.assertEqual(self.pay('pay-webhook')[0],409);self.assertEqual(self.qread(),before)
+ def test_signed_reversal_is_held_and_completed_replay_does_not_clear_hold(self):
+  self.ready_order();self.capture();self.provider(lambda v:v.update(signature='SUCCESS'))
+  headers={'Content-Type':'application/json',**{'PAYPAL-'+k:v for k,v in {'AUTH-ALGO':'SHA256withRSA','CERT-URL':'https://api.paypal.com/v1/notifications/certs/ABC123','TRANSMISSION-ID':'EVENT12345','TRANSMISSION-SIG':'synthetic','TRANSMISSION-TIME':'2026-11-28T12:00:00Z'}.items()}}
+  event={'event_type':'PAYMENT.CAPTURE.REVERSED','resource':{'id':'CAPTURE12345'}}
+  self.assertEqual(self.req(self.client,'?action=pay-webhook',json.dumps(event).encode(),headers)[0],200);self.assertEqual(self.qread()['state'],'needs-review')
+  event['event_type']='PAYMENT.CAPTURE.COMPLETED'
+  self.assertEqual(self.req(self.client,'?action=pay-webhook',json.dumps(event).encode(),headers)[0],200);self.assertEqual(self.qread()['state'],'needs-review')
+ def test_all_five_customer_languages_and_currency_precision(self):
+  self.quote()
+  p=self.private/'payments/quotes'/f'{self.q["id"]}.json'
+  for lang,title in [('he','הצעת המחיר'),('en','personal map proposal'),('de','persönliche Karte'),('pl','osobistej mapy'),('cs','osobní mapy')]:
+   q=self.qread();q['language']=lang;p.write_text(json.dumps(q));self.assertIn(title,self.get('?action=pay-quote&token='+self.token)[1].decode())
+  self.assertEqual(self.pay('pay-create',reference=self.ref,prices='JPY 10.50',scope='x',delivery='x',cancellation='x',validDays=7,termsLanguageConfirmed='1')[0],409)
+ def test_checkout_uses_sdk_nonce_and_private_headers(self):
+  self.quote();status,body,headers=self.get('?action=pay-quote&token='+self.token)
+  nonce=re.search(b'name="csp-nonce" content="([^"]+)"',body)[1].decode()
+  self.assertIn('nonce-'+nonce,headers['Content-Security-Policy'])
+  self.assertNotIn("unsafe-inline",headers['Content-Security-Policy'])
+  self.assertIn('no-store',headers['Cache-Control']);self.assertEqual(headers['Referrer-Policy'],'no-referrer')
+  self.assertIn('noindex',headers['X-Robots-Tag'])
+ def test_client_cannot_mark_itself_paid_or_substitute_an_order(self):
+  self.quote();self.new_customer()
+  self.assertEqual(self.pay('pay-accept',token=self.token,accept='1',currency='EUR',state='paid',amount='1')[0],200)
+  self.assertEqual(self.qread()['state'],'accepted');self.assertEqual(self.qread()['prices']['EUR'],'50.00')
+  self.order();self.assertEqual(self.pay('pay-capture',token=self.token,orderId='ANOTHERORDER123')[0],409)
+  self.assertNotIn('captures',json.loads((self.root/'provider.json').read_text()))
+# Existing approval/access regression suites run separately against the unchanged provider adapter.
+if __name__=='__main__':unittest.main()

@@ -24,7 +24,7 @@
       [text('preferences'), selectedInterests().map(text).join(', ') || text('allInterests')],
       [text('pace'), selectedLabel('pace')], [text('budget'), selectedLabel('budget')],
       [text('food'), values.preferences || text('allInterests')], [text('name'), values.name],
-      [text('email'), values.email], [text('notes'), values.notes || text('allInterests')]
+      [text('email'), values.email], [text('currency'), values.currency || text('currencyNone')], [text('notes'), values.notes || text('allInterests')]
     ];
   }
   function renderReview() {

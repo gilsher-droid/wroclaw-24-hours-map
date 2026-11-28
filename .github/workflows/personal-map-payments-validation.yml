@@ -1,0 +1,30 @@
+name: Validate personal map payments
+on:
+  pull_request:
+    paths:
+      - 'bluehost-api/**'
+      - 'personal-trip*'
+      - 'checkout*'
+      - 'tests/personal-map-payments.test.py'
+      - 'tests/personal-trip-access-retirement.test.py'
+      - '.github/workflows/personal-map-payments-validation.yml'
+permissions:
+  contents: read
+jobs:
+  payments:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Validate payment and existing access behavior
+        run: |
+          php -l bluehost-api/public/personal-trips/payments.php
+          php -l bluehost-api/public/personal-trips/payment-dispatch.php
+          php -l bluehost-api/public/personal-trips/payment-page.php
+          python3 tests/personal-map-payments.test.py
+          python3 tests/personal-trip-approval.test.py
+          python3 tests/personal-trip-owner-admin.test.py
+          python3 tests/personal-trip-access-retirement.test.py
+          node --test tests/personal-trip.test.mjs
