@@ -22,7 +22,13 @@
     current = await request('pay-status');
     const paid = current.state === 'paid';
     const accepted = !!current.accepted;
-    form.hidden = paid || accepted || current.expired;
+    // Keep the accepted total visible; a reload must retain its locked currency.
+    if (accepted && current.currency) { currency.value = current.currency; renderTotal(); }
+    form.hidden = current.expired;
+    currency.disabled = accepted || paid;
+    document.querySelector('#accept').checked = accepted;
+    document.querySelector('#accept').disabled = accepted || paid;
+    form.querySelector('button').hidden = accepted || paid;
     document.querySelector('#paypal-buttons').hidden = paid || current.expired || current.state === 'needs-review';
     if (paid) { show(text.paid); return; }
     if (current.expired) { show(text.expired); return; }
