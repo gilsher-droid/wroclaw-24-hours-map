@@ -49,6 +49,7 @@ require_once __DIR__.'/owner-admin.php';
 require_once __DIR__.'/map-usage.php';
 require_once __DIR__.'/owner-requests.php';
 require_once __DIR__.'/payment-dispatch.php';
+require_once __DIR__.'/access-retirement.php';
 require_once __DIR__.'/nearby-route.php';
 $isAdmin=isOwnerAdmin($user);$managedOwner='';$managedUser=null;
 $action=(string)($_GET['action']??'');$method=$_SERVER['REQUEST_METHOD']??'GET';$error='';
@@ -85,6 +86,7 @@ if ($action==='owner-entry') {
  header('Location: '.$target,true,303);exit;
 }
 
+if(str_starts_with($action,'access-close-'))retireTripDispatch($private,$key,$user,$action,$method);
 if(str_starts_with($action,'pay-'))mapPayDispatch($private,$key,$user,$action,$method);
 if($user&&!$isAdmin)approvalRequireMap($private,$key,$user);
 if($action==='usage-activate')personalUsageActivate($private,$key,$user,$method);
