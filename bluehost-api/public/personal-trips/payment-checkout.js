@@ -1,0 +1,64 @@
+(() => {
+  'use strict';
+  const form = document.querySelector('#proposal');
+  if (!form) return;
+  const text = JSON.parse(document.querySelector('#payment-copy').textContent);
+  const token = new URLSearchParams(location.search).get('token') || '';
+  const csrf = document.querySelector('meta[name="csrf-token"]').content;
+  const currency = form.elements.currency;
+  const status = document.querySelector('#payment-status');
+  let current, busy = false, renderedCurrency, loadingPayment;
+  const show = message => { status.textContent = message; };
+  const renderTotal = () => { document.querySelector('#total').textContent = `${currency.selectedOptions[0].dataset.amount} ${currency.value}`; };
+  currency.addEventListener('change', renderTotal); renderTotal();
+  const request = async (action, fields = {}) => {
+    const body = new URLSearchParams({ token, csrf, ...fields });
+    const response = await fetch(`?action=${action}`, { method: 'POST', credentials: 'same-origin', body });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.code || 'unavailable');
+    return data;
+  };
+  async function refresh() {
+    current = await request('pay-status');
+    const paid = current.state === 'paid';
+    const accepted = !!current.accepted;
+    form.hidden = paid || accepted || current.expired;
+    document.querySelector('#paypal-buttons').hidden = paid || current.expired || current.state === 'needs-review';
+    if (paid) { show(text.paid); return; }
+    if (current.expired) { show(text.expired); return; }
+    if (current.state === 'needs-review') { show(text.pending); return; }
+    if (!accepted) return;
+    show(current.state === 'payment-pending' ? text.pending : text.accepted);
+    if (current.state === 'payment-pending') return;
+    if (renderedCurrency === current.currency || loadingPayment) return;
+    loadingPayment = true;
+    const script = document.createElement('script');
+    const sdk = new URL('https://www.paypal.com/sdk/js');
+    sdk.searchParams.set('client-id', current.clientId);
+    sdk.searchParams.set('currency', current.currency);
+    sdk.searchParams.set('intent', 'capture');
+    sdk.searchParams.set('components', 'buttons');
+    sdk.searchParams.set('locale', current.locale);
+    script.src = sdk.href;
+    script.nonce = document.querySelector('meta[name="csp-nonce"]').content;
+    script.setAttribute('data-csp-nonce', script.nonce);
+    await new Promise((resolve, reject) => { script.onload = resolve; script.onerror = reject; document.head.append(script); });
+    await window.paypal.Buttons({
+      createOrder: async () => (await request('pay-order')).orderId,
+      onApprove: async data => { show(text.pending); await request('pay-capture', { orderId: data.orderID }); await refresh(); },
+      onCancel: () => show(text.cancelled),
+      onError: () => show(text.error)
+    }).render('#paypal-buttons');
+    renderedCurrency = current.currency; loadingPayment = false;
+  }
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy || !form.reportValidity()) return;
+    busy = true; form.querySelector('button').disabled = true;
+    try { await request('pay-accept', { currency: currency.value, accept: '1' }); await refresh(); }
+    catch { loadingPayment = false; show(text.error); }
+    finally { busy = false; form.querySelector('button').disabled = false; }
+  });
+  document.querySelector('#payment-refresh').addEventListener('click', () => refresh().catch(() => { loadingPayment = false; show(text.error); }));
+  refresh().catch(() => { loadingPayment = false; show(text.unavailable); });
+})();

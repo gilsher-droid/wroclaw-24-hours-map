@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/payments.php';
 // Trusted approvals live beside the private intake queue, never in visitor input.
 function approvalDir(string $private): string {return dirname($private).'/trip-requests-private';}
 function approvalRead(string $path): ?array {$v=is_file($path)?json_decode((string)file_get_contents($path),true):null;return is_array($v)?$v:null;}
@@ -56,6 +57,6 @@ function approvalDecide(string $private,string $ref,string $actor,string $decisi
 function approvalStart(string $private,string $ref,string $actor): array {
  return approvalLocked($private,function()use($private,$ref,$actor){
   $found=approvalFind($private,$ref);$r=$found['record']??[];if(!approvalGranted($r))throw new InvalidArgumentException('Owner approval required before production');
-  if(!isset($r['production'])){$r['production']=['id'=>bin2hex(random_bytes(16)),'actor'=>$actor,'at'=>gmdate('c')];$r['status']='preparing';approvalSave($found['path'],$r);}return $r;
+  if(!isset($r['production'])){mapPayGuard($private,$r,true);$r['production']=['id'=>bin2hex(random_bytes(16)),'actor'=>$actor,'at'=>gmdate('c')];$r['status']='preparing';approvalSave($found['path'],$r);}return $r;
  });
 }

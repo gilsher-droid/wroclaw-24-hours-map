@@ -57,7 +57,10 @@ if (!is_array($interests) || count($interests)>6) reply(['accepted'=>false],422)
 foreach($interests as $interest)if(!is_string($interest)||!in_array($interest,['culture','foodInterest','nature','architecture','shopping','daytrip'],true))reply(['accepted'=>false],422);
 $transport=value($input,'transport',10);$pace=value($input,'pace',10);$budget=value($input,'budget',10);
 if (!in_array($transport,['walk','car','mixed'],true) || !in_array($pace,['relaxed','balanced','full'],true) || !in_array($budget,['flexible','economy','mid','high'],true)) reply(['accepted'=>false],422);
+$currency=value($input,'currency',3);
+if($currency!==''&&!in_array($currency,['ILS','EUR','USD','GBP','PLN','CZK','AUD','CAD','CHF','DKK','HKD','HUF','JPY','MXN','NOK','NZD','PHP','SEK','SGD','THB','TWD'],true))reply(['accepted'=>false],422);
 $details=['name'=>$name,'email'=>$email,'language'=>$language,'arrival'=>$arrival,'days'=>number($input,'days',1,30),'adults'=>number($input,'adults',1,20),'children'=>number($input,'children',0,20),'base'=>value($input,'base',400),'transport'=>$transport,'pace'=>$pace,'budget'=>$budget,'interests'=>array_values(array_unique($interests)),'preferences'=>value($input,'preferences',4800),'notes'=>value($input,'notes',6400),'consent'=>true,'consentVersion'=>'2026-10-17'];
+if($currency!=='')$details['currency']=$currency;
 try {
     umask(0077);
     $queue=$private.'/requests';if (!is_dir($queue) && !mkdir($queue,0700,true)) throw new RuntimeException('queue');

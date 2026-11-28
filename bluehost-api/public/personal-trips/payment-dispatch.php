@@ -1,0 +1,133 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/payments.php';
+require_once __DIR__.'/payment-page.php';
+function mapPayPublicStatus(array $q,array $c): array {
+    $locale=['he'=>'he_IL','en'=>'en_US','de'=>'de_DE','pl'=>'pl_PL','cs'=>'cs_CZ'];
+    return ['state'=>$q['state'],'accepted'=>isset($q['acceptedAt']),'currency'=>$q['currency']??null,'expired'=>($q['expiresAt']<time()&&$q['state']!=='paid')||$q['state']==='void','clientId'=>mapPayReady($c)?$c['client_id']:'','locale'=>$locale[$q['language']]];
+}
+function mapPayPublicAction(string $private,array $q,array $c,string $action,array $input): array {
+    mapPayActiveRequest($private,$q);
+    if($q['state']==='void')throw new InvalidArgumentException('Quote unavailable.');
+    if($action==='pay-status'){
+        if(isset($q['orderId'])&&$q['state']!=='paid'&&$q['state']!=='needs-review')$q=mapPayReconcile($private,$q,$c);
+        return mapPayPublicStatus($q,$c);
+    }
+    if(!mapPayReady($c)||$q['merchantId']!==$c['merchant_id']||$q['mode']!==$c['mode'])throw new RuntimeException('Payment account unavailable.');
+    if($q['state']==='needs-review')throw new InvalidArgumentException('Payment needs review.');
+    if($q['state']==='paid')return $action==='pay-accept'?mapPayPublicStatus($q,$c):['state'=>'paid','orderId'=>$q['orderId']];
+    if($action==='pay-accept'){
+        if(isset($q['acceptedAt'])){
+            if(($input['currency']??'')!==$q['currency'])throw new InvalidArgumentException('Accepted proposal currency cannot be changed.');
+            return mapPayPublicStatus($q,$c);
+        }
+        if($q['expiresAt']<time()||($input['accept']??'')!=='1'||!isset($q['prices'][$input['currency']??'']))throw new InvalidArgumentException('Accept a valid proposal and select its currency.');
+        $q['acceptedAt']=gmdate('c');$q['currency']=$input['currency'];$q['state']='accepted';
+        $q['acceptedTermsHash']=hash('sha256',json_encode([$q['terms'],$q['prices'],$q['expiresAt']],JSON_THROW_ON_ERROR));
+        mapPaySave($private,$q);return mapPayPublicStatus($q,$c);
+    }
+    if(!isset($q['acceptedAt']))throw new InvalidArgumentException('Accept the proposal before payment.');
+    if($action==='pay-order'){
+        if(isset($q['orderId']))return ['orderId'=>$q['orderId'],'state'=>$q['state']];
+        if($q['expiresAt']<time())throw new InvalidArgumentException('Proposal expired.');
+        if(isset($q['orderStartedAt'])&&$q['orderStartedAt']<time()-18000)throw new InvalidArgumentException('The previous payment attempt needs review.');
+        $q['orderStartedAt']??=time();mapPaySave($private,$q);
+        $order=mapPayApi($c,'POST','/v2/checkout/orders',[
+            'intent'=>'CAPTURE','purchase_units'=>[[
+                'reference_id'=>$q['id'],'custom_id'=>$q['id'],'invoice_id'=>'WROC-MAP-'.$q['id'],
+                'description'=>'WROC-LOVE personal map planning',
+                'payee'=>['merchant_id'=>$q['merchantId']],
+                'amount'=>['currency_code'=>$q['currency'],'value'=>$q['prices'][$q['currency']]]
+            ]],
+            'payment_source'=>['paypal'=>['experience_context'=>['brand_name'=>'WROC-LOVE','shipping_preference'=>'NO_SHIPPING','user_action'=>'PAY_NOW']]]
+        ],'map-create-'.$q['id']);
+        if(!preg_match('/^[A-Z0-9]{8,40}$/D',(string)($order['id']??'')))throw new RuntimeException('Order unavailable.');
+        $q['orderId']=$order['id'];mapPayValidateOrder($q,$order,$c);$q['state']='payment-created';mapPaySave($private,$q);
+        return ['orderId'=>$q['orderId'],'state'=>$q['state']];
+    }
+    if($action==='pay-capture'){
+        if(!isset($q['orderId'])||($input['orderId']??'')!==$q['orderId'])throw new InvalidArgumentException('Order unavailable.');
+        $order=mapPayApi($c,'GET','/v2/checkout/orders/'.$q['orderId']);
+        $q=mapPayReconcile($private,$q,$c,$order);
+        if($q['state']==='paid')return ['state'=>'paid'];
+        if($q['expiresAt']<time())throw new InvalidArgumentException('Proposal expired.');
+        if(($order['status']??'')!=='APPROVED')return ['state'=>$q['state']];
+        $q['state']='payment-pending';mapPaySave($private,$q);
+        // The payer has approved this exact order. A stable request id prevents duplicate captures.
+        mapPayApi($c,'POST','/v2/checkout/orders/'.$q['orderId'].'/capture',(object)[],'map-capture-'.$q['id']);
+        $q=mapPayReconcile($private,$q,$c);return ['state'=>$q['state']];
+    }
+    throw new InvalidArgumentException('Unknown payment action.');
+}
+function mapPayOwnerPage(string $private,string $notice=''): never {
+    $c=mapPayConfig($private);$policy=approvalRead(mapPayDir($private).'/policy.json');
+    header('Content-Type: text/html; charset=utf-8');
+    ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Personal map proposals | WROC-LOVE</title><link rel="stylesheet" href="./payment.css"></head><body><header><a href="?action=admin">Personal maps</a></header><main><h1>Personal map proposals and payments</h1><p>Public ready-made maps remain free. Existing customer maps and access remain intact. Each new paid map requires an approved request, an accepted proposal and a verified completed payment.</p><?php if($notice):?><p role="status"><?=h($notice)?></p><?php endif;?><p>Account connection: <?=mapPayReady($c)?h($c['mode']).' configured':'not connected'?>. Payment gate: <?=$policy?'active':'not activated'?>.</p><form method="post" action="?action=pay-activate"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><button>Verify live connection and activate payments for new maps</button></form><p>This connects payment notifications and verifies the account without creating an order or charging anyone. Existing prepared maps are preserved.</p><p><a href="?action=requests">Review and approve requests</a></p>
+    <?php foreach(glob(approvalDir($private).'/requests/*.json')?:[] as $path):$r=approvalRead($path);if(!$r||!approvalGranted($r)||(isset($r['production'])&&!isset($r['paymentQuote'])))continue;$q=mapPayLoad($private,(string)($r['paymentQuote']??''));?><article><h2><?=h($r['reference'])?></h2><p dir="auto"><?=h((string)($r['details']['name']??''))?></p><p>Customer language: <?=h((string)($r['details']['language']??''))?></p><?php if($q):?><p>Payment status: <strong><?=h($q['state'])?></strong></p><p>Private proposal link. Share only with the verified customer:</p><p><a href="?action=pay-quote&amp;token=<?=h(mapPayToken($private,$q['id']))?>">Open customer proposal</a></p><label>Private link<input readonly value="<?=h('https://api.wroc-love.com/personal-trips/?action=pay-quote&token='.mapPayToken($private,$q['id']))?>"></label><form method="post" action="?action=pay-check"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><input type="hidden" name="id" value="<?=h($q['id'])?>"><button>Check provider status</button></form><?php if(!in_array($q['state'],['paid','needs-review'],true)):?><form method="post" action="?action=pay-void"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><input type="hidden" name="id" value="<?=h($q['id'])?>"><button>Cancel unpaid proposal</button></form><?php endif;?><?php else:?><form method="post" action="?action=pay-create"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><input type="hidden" name="reference" value="<?=h($r['reference'])?>"><label>Final totals including all charges, one currency and amount per line<textarea name="prices" required placeholder="EUR 50.00"></textarea></label><small>Offer any of <?=h(implode(', ',mapPayCurrencies()))?>. Each amount is a fixed quoted total. No automatic exchange rate is applied.</small><?php foreach(['scope'=>'Scope and inclusions','delivery'=>'Delivery target and revisions','cancellation'=>'Cancellation and refund terms'] as $field=>$label):?><label><?=h($label)?><textarea name="<?=h($field)?>" required maxlength="6000"></textarea></label><?php endforeach;?><label>Valid for days<input type="number" name="validDays" min="1" max="30" value="7" required></label><label class="check"><input type="checkbox" name="termsLanguageConfirmed" value="1" required>I wrote these terms in the customer’s original request language and verified the final totals.</label><button>Create proposal</button></form><?php endif;?></article><?php endforeach;?></main></body></html><?php exit;
+}
+function mapPayWebhook(string $private,array $c,string $raw): array {
+    if(empty($c['webhook_id'])||strlen($raw)>262144)throw new InvalidArgumentException('Webhook unavailable.');
+    $event=json_decode($raw,true);if(!is_array($event))throw new InvalidArgumentException('Invalid event.');
+    $headers=[];foreach(['AUTH_ALGO','CERT_URL','TRANSMISSION_ID','TRANSMISSION_SIG','TRANSMISSION_TIME'] as $name){$v=$_SERVER['HTTP_PAYPAL_'.$name]??'';if(!is_string($v)||$v===''||strlen($v)>4096)throw new InvalidArgumentException('Invalid event.');$headers[strtolower($name)]=$v;}
+    if(!preg_match('#^https://(?:api|api-m|api-m\.sandbox|api\.sandbox)\.paypal\.com/v1/notifications/certs/[A-Za-z0-9_-]+$#D',$headers['cert_url']))throw new InvalidArgumentException('Invalid certificate.');
+    $verified=mapPayApi($c,'POST','/v1/notifications/verify-webhook-signature',$headers+['webhook_id'=>$c['webhook_id'],'webhook_event'=>$event]);
+    if(($verified['verification_status']??'')!=='SUCCESS')throw new InvalidArgumentException('Invalid signature.');
+    $related=$event['resource']['supplementary_data']['related_ids']??[];
+    return approvalLocked($private,function()use($private,$c,$event,$related){
+        foreach(glob(mapPayDir($private).'/quotes/*.json')?:[] as $path){
+            $q=approvalRead($path);if(!$q||!isset($q['orderId']))continue;
+            $matches=isset($related['order_id'])&&$related['order_id']===$q['orderId'];
+            $matches=$matches||(isset($related['capture_id'],$q['captureId'])&&$related['capture_id']===$q['captureId']);
+            $matches=$matches||(isset($q['captureId'])&&($event['resource']['id']??'')===$q['captureId']);
+            if(!$matches)continue;
+            if(in_array($event['event_type']??'',['PAYMENT.CAPTURE.REFUNDED','PAYMENT.CAPTURE.REVERSED','PAYMENT.CAPTURE.DENIED'],true)){
+                $q['hold']=$event['event_type'];$q['state']='needs-review';$q['checkedAt']=gmdate('c');mapPaySave($private,$q);
+            }else mapPayReconcile($private,$q,$c);
+            return ['received'=>true];
+        }
+        return ['received'=>true];
+    });
+}
+function mapPayDispatch(string $private,string $actor,?array $user,string $action,string $method): never {
+    ini_set('display_errors','0');
+    try {
+        $c=mapPayConfig($private);
+        if($action==='pay-webhook'){
+            if($method!=='POST')jsonReply(['error'=>'POST required'],405);
+            if(!rateLimit($private,'payment-webhook',120))jsonReply(['error'=>'Too many requests'],429);
+            jsonReply(mapPayWebhook($private,$c,(string)file_get_contents('php://input',false,null,0,262145)));
+        }
+        if($action==='pay-quote'&&$method==='GET')mapPayPage($private,mapPayFromToken($private,(string)($_GET['token']??'')));
+        if(in_array($action,['pay-status','pay-accept','pay-order','pay-capture'],true)){
+            if($method!=='POST')jsonReply(['error'=>'POST required'],405);
+            if(!csrfValid())jsonReply(['error'=>'Refresh and try again'],403);
+            if(!rateLimit($private,'map-payment',90))jsonReply(['error'=>'Too many requests'],429);
+            $token=(string)($_POST['token']??'');
+            $result=approvalLocked($private,function()use($private,$c,$action,$token){$q=mapPayFromToken($private,$token);if(!$q)throw new InvalidArgumentException('Quote unavailable.');return mapPayPublicAction($private,$q,$c,$action,$_POST);});jsonReply($result);
+        }
+        if(!isOwnerAdmin($user)||($user['mustChangePassword']??true))jsonReply(['error'=>'Owner access required'],403);
+        if($action==='pay-owner'&&$method==='GET')mapPayOwnerPage($private);
+        if($method!=='POST')jsonReply(['error'=>'POST required'],405);
+        if(!csrfValid())jsonReply(['error'=>'Refresh and try again'],403);
+        if(!rateLimit($private,'owner-payments',60))jsonReply(['error'=>'Too many requests'],429);
+        if($action==='pay-activate'){
+            mapPayActivate($private,$actor);$notice='Live payment connection verified and new-map payment gate activated. No charge was made.';
+        }elseif($action==='pay-create'){
+            if(($_POST['termsLanguageConfirmed']??'')!=='1')throw new InvalidArgumentException('Confirm the customer language and final totals.');
+            mapPayQuote($private,$actor,$_POST);$notice='Proposal saved. No message was sent and no payment was collected.';
+        }elseif(in_array($action,['pay-check','pay-void'],true)){
+            $id=(string)($_POST['id']??'');
+            approvalLocked($private,function()use($private,$id,$c,$action){
+                $q=mapPayLoad($private,$id);if(!$q)throw new InvalidArgumentException('Quote unavailable.');
+                if(isset($q['orderId']))$q=mapPayReconcile($private,$q,$c);
+                if($action==='pay-void'){
+                    if(in_array($q['state'],['paid','needs-review','payment-pending'],true))throw new InvalidArgumentException('This payment needs review and cannot be cancelled here.');
+                    $q['state']='void';$q['voidedAt']=gmdate('c');mapPaySave($private,$q);
+                    $found=approvalFind($private,$q['reference']);if(($found['record']['paymentQuote']??'')===$q['id']){$r=$found['record'];unset($r['paymentQuote']);$r['status']='approved';approvalSave($found['path'],$r);}
+                }
+            });$notice=$action==='pay-check'?'Payment status checked.':'Unpaid proposal cancelled. No refund or charge was issued.';
+        }else jsonReply(['error'=>'Not found'],404);
+        mapPayOwnerPage($private,$notice);
+    }catch(InvalidArgumentException $e){jsonReply(['error'=>$e->getMessage(),'code'=>'proposal_unavailable'],409);}
+     catch(Throwable $e){error_log('wroc-map-payment: operation unavailable');jsonReply(['error'=>'Payment service unavailable. Check the existing payment status before trying again.','code'=>'payment_unavailable'],503);}
+}

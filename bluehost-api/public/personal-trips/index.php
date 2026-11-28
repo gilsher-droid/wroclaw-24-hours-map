@@ -48,6 +48,7 @@ if(preg_match('/^[a-f0-9]{64}$/',$key)){
 require_once __DIR__.'/owner-admin.php';
 require_once __DIR__.'/map-usage.php';
 require_once __DIR__.'/owner-requests.php';
+require_once __DIR__.'/payment-dispatch.php';
 require_once __DIR__.'/nearby-route.php';
 $isAdmin=isOwnerAdmin($user);$managedOwner='';$managedUser=null;
 $action=(string)($_GET['action']??'');$method=$_SERVER['REQUEST_METHOD']??'GET';$error='';
@@ -84,6 +85,7 @@ if ($action==='owner-entry') {
  header('Location: '.$target,true,303);exit;
 }
 
+if(str_starts_with($action,'pay-'))mapPayDispatch($private,$key,$user,$action,$method);
 if($user&&!$isAdmin)approvalRequireMap($private,$key,$user);
 if($action==='usage-activate')personalUsageActivate($private,$key,$user,$method);
 if($action==='requests'||str_starts_with($action,'request-'))approvalDispatch($private,$key,$user,$action,$method);
