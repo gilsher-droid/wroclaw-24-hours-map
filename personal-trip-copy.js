@@ -44,7 +44,7 @@ window.WROC_PERSONAL_COPY = {
     "step4": "בדיקה ושליחה",
     "tripDetails": "נתחיל במסגרת הטיול",
     "arrival": "תאריך הגעה, אם ידוע",
-    "days": "מספר ימי טיול",
+    "days": "מספר ימי הטיול (עד 10)",
     "adults": "מספר מבוגרים",
     "children": "מספר ילדים",
     "base": "אזור לינה מתוכנן, אם ידוע",
@@ -100,7 +100,8 @@ window.WROC_PERSONAL_COPY = {
     "exampleCulture": "זמן לגלות את המקום",
     "privacyRequest": "פנייה לצוות דרך הטופס הפרטי",
     "currency": "מטבע מועדף להצעת המחיר",
-    "currencyNone": "ללא העדפה"
+    "currencyNone": "ללא העדפה",
+    "daysLimit": "ניתן לבקש תכנון לטיול של עד 10 ימים. בחרו בין יום אחד לעשרה ימים."
   },
   "en": {
     "skip": "Skip to content",
@@ -147,7 +148,7 @@ window.WROC_PERSONAL_COPY = {
     "step4": "Review and send",
     "tripDetails": "Start with your trip",
     "arrival": "Arrival date, if known",
-    "days": "Number of travel days",
+    "days": "Number of travel days (up to 10)",
     "adults": "Number of adults",
     "children": "Number of children",
     "base": "Planned area to stay, if known",
@@ -203,7 +204,8 @@ window.WROC_PERSONAL_COPY = {
     "exampleCulture": "Time to explore",
     "privacyRequest": "Contact our team using the private form",
     "currency": "Preferred currency for your proposal",
-    "currencyNone": "No preference"
+    "currencyNone": "No preference",
+    "daysLimit": "Personal trip planning is available for up to 10 days. Choose between 1 and 10 days."
   },
   "pl": {
     "skip": "Przejdź do treści",
@@ -250,7 +252,7 @@ window.WROC_PERSONAL_COPY = {
     "step4": "Sprawdź i wyślij",
     "tripDetails": "Zacznijmy od podróży",
     "arrival": "Data przyjazdu, jeśli znana",
-    "days": "Liczba dni podróży",
+    "days": "Liczba dni podróży (maksymalnie 10)",
     "adults": "Liczba dorosłych",
     "children": "Liczba dzieci",
     "base": "Planowana okolica noclegu, jeśli znana",
@@ -306,7 +308,8 @@ window.WROC_PERSONAL_COPY = {
     "exampleCulture": "Czas na odkrywanie",
     "privacyRequest": "Kontakt z zespołem przez prywatny formularz",
     "currency": "Preferowana waluta oferty",
-    "currencyNone": "Bez preferencji"
+    "currencyNone": "Bez preferencji",
+    "daysLimit": "Indywidualny plan podróży może obejmować maksymalnie 10 dni. Wybierz od 1 do 10 dni."
   },
   "de": {
     "skip": "Zum Inhalt",
@@ -353,7 +356,7 @@ window.WROC_PERSONAL_COPY = {
     "step4": "Prüfen und senden",
     "tripDetails": "Zuerst die Eckdaten",
     "arrival": "Anreisedatum, falls bekannt",
-    "days": "Anzahl der Reisetage",
+    "days": "Anzahl der Reisetage (höchstens 10)",
     "adults": "Anzahl der Erwachsenen",
     "children": "Anzahl der Kinder",
     "base": "Geplante Unterkunftsgegend, falls bekannt",
@@ -409,7 +412,8 @@ window.WROC_PERSONAL_COPY = {
     "exampleCulture": "Zeit zum Entdecken",
     "privacyRequest": "Kontakt über das private Formular",
     "currency": "Bevorzugte Währung für euer Angebot",
-    "currencyNone": "Keine Präferenz"
+    "currencyNone": "Keine Präferenz",
+    "daysLimit": "Persönliche Reisepläne sind für höchstens 10 Tage verfügbar. Wählen Sie zwischen 1 und 10 Tagen."
   },
   "cs": {
     "skip": "Přejít k obsahu",
@@ -456,7 +460,7 @@ window.WROC_PERSONAL_COPY = {
     "step4": "Kontrola a odeslání",
     "tripDetails": "Začněme vaším výletem",
     "arrival": "Datum příjezdu, pokud jej znáte",
-    "days": "Počet dnů výletu",
+    "days": "Počet dnů výletu (nejvýše 10)",
     "adults": "Počet dospělých",
     "children": "Počet dětí",
     "base": "Plánovaná oblast ubytování, pokud ji znáte",
@@ -512,6 +516,7 @@ window.WROC_PERSONAL_COPY = {
     "exampleCulture": "Čas na objevování",
     "privacyRequest": "Kontaktujte tým soukromým formulářem",
     "currency": "Preferovaná měna nabídky",
-    "currencyNone": "Bez preference"
+    "currencyNone": "Bez preference",
+    "daysLimit": "Osobní plán výletu lze připravit nejvýše na 10 dnů. Zvolte 1 až 10 dnů."
   }
 };
