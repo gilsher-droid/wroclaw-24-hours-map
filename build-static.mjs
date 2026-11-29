@@ -179,6 +179,14 @@ const shareCopy = {
 const shareMaps = ["map", "premium", "moshe", "lifestyle", "excursions", "cultural"];
 const nearbyShareTitles = { he: "מה סביבי? מפה של המקומות שלנו", en: "Discover places on our map", pl: "Odkrywaj miejsca na naszej mapie", de: "Orte auf unserer Karte entdecken", cs: "Objevujte místa na naší mapě" };
 const personalShareTitles = { he: "הטיול האישי שלכם", en: "Your personal Wrocław trip", pl: "Twoja osobista podróż do Wrocławia", de: "Ihre persönliche Reise nach Wrocław", cs: "Váš osobní výlet do Vratislavi" };
+const personalShareDescriptions = {
+  he: "בקשו הצעת מחיר למסלול ומפה אישית לוורוצלב, לפי התאריכים, תחומי העניין והקצב שלכם. התכנון בתשלום ומתחיל לאחר אישור ההצעה והתשלום.",
+  en: "Request a tailored Wrocław itinerary and personal map. Tell us your dates, interests and pace to receive an individual quote before paid planning begins.",
+  pl: "Poproś o indywidualną wycenę planu podróży i mapy Wrocławia, dopasowanych do Twoich dat, zainteresowań i tempa. Płatne planowanie rozpoczyna się po przyjęciu oferty i opłaceniu usługi.",
+  de: "Fragen Sie ein individuelles Angebot für Ihren Reiseplan und Ihre persönliche Wrocław-Karte an, passend zu Reisedaten, Interessen und Tempo. Die kostenpflichtige Planung beginnt nach Annahme des Angebots und Bezahlung.",
+  cs: "Požádejte o individuální cenovou nabídku itineráře a osobní mapy Vratislavi podle termínu, zájmů a tempa. Placené plánování začíná po schválení nabídky a zaplacení."
+};
+const personalShareActions = {he:"בקשו הצעת מחיר",en:"Request a quote",pl:"Poproś o wycenę",de:"Angebot anfragen",cs:"Požádat o nabídku"};
 const escapeHtml = value => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 for (const [lang, copy] of Object.entries(shareCopy)) {
   const folder = resolve(client, "share", lang);
@@ -186,22 +194,26 @@ for (const [lang, copy] of Object.entries(shareCopy)) {
   for (const name of ["home", ...shareMaps, "nearby", "personal-trip"]) {
     const target = name === "home" ? `/?lang=${lang}` : name === "personal-trip" ? `/personal-trip.html?lang=${lang}` : name === "nearby" ? `/nearby.html?lang=${lang}` : `/products/interactive-maps/${name}.html?lang=${lang}`;
     const title = name === "home" ? copy.title : name === "personal-trip" ? personalShareTitles[lang] : name === "nearby" ? nearbyShareTitles[lang] : copy.maps[shareMaps.indexOf(name)];
+    const description = name === "personal-trip" ? personalShareDescriptions[lang] : copy.description;
+    const image = name === "personal-trip" ? "https://wroc-love.com/assets/rynek-market-square.jpg" : "https://wroc-love.com/assets/logo.png";
+    const open = name === "personal-trip" ? personalShareActions[lang] : copy.open;
     const shareUrl = `https://wroc-love.com/share/${lang}/${name}.html`;
     await writeFile(resolve(folder, `${name}.html`), `<!doctype html>
 <html lang="${lang}" dir="${lang === "he" ? "rtl" : "ltr"}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title>
-<meta name="description" content="${escapeHtml(copy.description)}">
+<meta name="description" content="${escapeHtml(description)}">
 <meta property="og:title" content="${escapeHtml(title)}">
-<meta property="og:description" content="${escapeHtml(copy.description)}">
+<meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:locale" content="${copy.locale}">
 <meta property="og:type" content="website"><meta property="og:url" content="${shareUrl}">
-<meta property="og:image" content="https://wroc-love.com/assets/logo.png">
+<meta property="og:image" content="${image}">
+${name === "personal-trip" ? '<meta property="og:image:alt" content="Wrocław Market Square">\n<meta property="og:image:width" content="1280">\n<meta property="og:image:height" content="850">\n<meta name="twitter:image" content="'+image+'">' : ''}
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}">
-<meta name="twitter:description" content="${escapeHtml(copy.description)}">
+<meta name="twitter:description" content="${escapeHtml(description)}">
 <link rel="canonical" href="https://wroc-love.com${target}">
 <script>const target=new URL(${JSON.stringify(target)},location.origin);for(const [key,value] of new URLSearchParams(location.search))if(key!=="lang")target.searchParams.set(key,value);location.replace(target.href+location.hash);</script>
-</head><body><h1>${escapeHtml(title)}</h1><p>${escapeHtml(copy.description)}</p><a href="${target}">${copy.open}</a></body></html>\n`);
+</head><body><h1>${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p><a href="${target}">${open}</a></body></html>\n`);
   }
 }
 await cp(resolve(root, "worker/site-worker.js"), resolve(server, "index.js"));
