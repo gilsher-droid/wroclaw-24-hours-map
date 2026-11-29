@@ -1,7 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import vm from 'node:vm';
 function runtime(withMap=false,search='?lang=en',geoAvailable=true){
  const events=new Map(),elements=new Map();const get=id=>{if(!elements.has(id))elements.set(id,{value:'',disabled:false,textContent:'',setAttribute(){},addEventListener(type,fn){events.set(id+':'+type,fn);},scrollIntoView(){},close(){},append(){},showModal(){}});return elements.get(id);};
- const document={documentElement:{},getElementById:get,querySelectorAll:()=>[],addEventListener(){},createElement:()=>({})};const window={};let calls=0,callbacks,fetches=0;
+ const languageLinks=['he','en','pl','de','cs'].map(lang=>({href:'?lang='+lang,getAttribute(){return this.href;}}));
+ const document={documentElement:{},getElementById:get,querySelectorAll:selector=>selector==='header nav[aria-label="Language"] a[href]'?languageLinks:[],addEventListener(){},createElement:()=>({})};const window={};let calls=0,callbacks,fetches=0;
  const context={window,document,URLSearchParams,location:{search},navigator:{geolocation:{getCurrentPosition(success,error){calls++;callbacks={success,error};}}},fetch(){fetches++;throw new Error('Unexpected API request');},setTimeout,clearTimeout,AbortController};vm.createContext(context);
  for(const f of ['data/dining-taxonomy.js','nearby-model.js','nearby-copy.js','nearby-chat-config.js'])vm.runInContext(readFileSync(f,'utf8'),context);
  if(!geoAvailable)delete context.navigator.geolocation;
@@ -13,8 +14,30 @@ function runtime(withMap=false,search='?lang=en',geoAvailable=true){
   context.L=window.L={map:()=>map,circle:layer,polygon:layer,marker:layer,divIcon:x=>x};
   window.WROC_MAP_TILES={addTo(){}};context.requestAnimationFrame=fn=>{frames.push(fn);return frames.length;};
  }
- vm.runInContext(readFileSync('nearby.js','utf8'),context);return{get,events,layers,frames,views,calls:()=>calls,callbacks:()=>callbacks,fetches:()=>fetches};
+ vm.runInContext(readFileSync('nearby.js','utf8'),context);return{get,events,layers,frames,views,languageLinks,calls:()=>calls,callbacks:()=>callbacks,fetches:()=>fetches};
 }
+test('Changing language before consent retains the exact ad and public place without starting measurement',()=>{
+ const r=runtime(false,'?lang=en&place=one&radius=800&category=eat&utm_source=fb&utm_medium=paid_social&utm_campaign=zoo_en_20261125&utm_id=52624285883216&utm_content=52624291179216&utm_term=family&email=PRIVATE&fbclid=PRIVATE#PRIVATE');
+ for(const [i,lang]of ['he','en','pl','de','cs'].entries()){
+  const url=new URL(r.languageLinks[i].href,'https://wroc-love.com/nearby.html');
+  assert.equal(url.searchParams.get('lang'),lang);assert.equal(url.searchParams.get('place'),'one');
+  assert.equal(url.searchParams.get('utm_id'),'52624285883216');assert.equal(url.searchParams.get('utm_content'),'52624291179216');
+  assert.equal(url.searchParams.get('radius'),'800');assert.equal(url.searchParams.get('category'),'eat');assert.ok(!url.href.includes('PRIVATE'));
+  const window={WROC_ANALYTICS_CONFIG:{ga4MeasurementId:'G-TEST'}},storage=new Map(),document={readyState:'complete',referrer:'https://wroc-love.com/nearby.html',documentElement:{lang},head:{appendChild(){}},createElement:()=>({}),addEventListener(){}};
+  vm.runInNewContext(readFileSync('analytics.js','utf8'),{window,document,location:url,URL,URLSearchParams,Date,console,sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
+  assert.equal(storage.size,0);assert.equal(window.dataLayer,undefined);
+  window.WROC_ANALYTICS.setConsent({analytics:true});
+  const calls=Array.from(window.dataLayer,c=>Array.from(c)),config=calls.find(c=>c[0]==='config')[2],map=calls.find(c=>c[1]==='map_open')[2];
+  assert.equal(config.campaign_id,'52624285883216');assert.equal(config.campaign_content,'52624291179216');assert.equal(map.utm_content,'52624291179216');assert.equal(map.site_language,lang);
+ }
+ assert.equal(r.calls(),0);assert.equal(r.fetches(),0);
+});
+test('Language links omit unrecognized places, private campaign text and unresolved macros',()=>{
+ const r=runtime(false,'?lang=en&place=missing&utm_source=fb&utm_campaign=person%40example.com&utm_content=%7B%7Bad.id%7D%7D&analytics_test=1&secret=PRIVATE');
+ const url=new URL(r.languageLinks[2].href,'https://wroc-love.com/nearby.html');
+ assert.equal(url.searchParams.get('utm_source'),'fb');assert.equal(url.searchParams.get('analytics_test'),'1');
+ for(const key of ['place','utm_campaign','utm_content','secret'])assert.equal(url.searchParams.has(key),false);
+});
 test('Normal entry requests GPS once, centres the map on success and allows a fresh request',()=>{
  const r=runtime(true);assert.equal(r.calls(),1);assert.equal(r.fetches(),0);assert.match(r.get('nearby-centre-note').textContent,/Finding/);
  r.callbacks().success({coords:{latitude:0,longitude:0,accuracy:10}});

@@ -10,6 +10,22 @@
  let linkedPlaceId=null;
  if(params.has('place')){const p=catalog.getPlace(params.get('place'));if(p&&model.publicPlace(p)){centre=model.centre(p.location.coordinates);explicitCentre=true;linkedPlaceId=p.id;}}
  document.documentElement.lang=lang;document.documentElement.dir=lang==='he'?'rtl':'ltr';document.title=copy.title+' | Wroc-love';$('nearby-home').href='/?lang='+lang;
+ // A language change is the same landing, including before analytics consent.
+ // Keep its public place, validated filters and campaign tokens in the URL only.
+ // Do not persist attribution or forward unrelated/private query parameters.
+ document.querySelectorAll('header nav[aria-label="Language"] a[href]').forEach(link=>{
+  const nextLang=new URLSearchParams(link.getAttribute('href').split('?')[1]).get('lang');
+  if(!['he','en','pl','de','cs'].includes(nextLang))return;
+  const next=new URLSearchParams({lang:nextLang});
+  if(linkedPlaceId)next.set('place',linkedPlaceId);
+  for(const key of ['category','venueType','cuisine','dietary','radius'])if(params.has(key))next.set(key,String(filters[key]));
+  for(const key of ['utm_source','utm_medium','utm_campaign','utm_id','utm_content','utm_term']){
+   const value=params.get(key)?.trim();
+   if(value&&/^[a-z0-9][a-z0-9._~-]{0,99}$/i.test(value))next.set(key,value);
+  }
+  for(const key of ['analytics_test','analytics_exclude'])if(['0','1'].includes(params.get(key)))next.set(key,params.get(key));
+  link.href='?'+next.toString();
+ });
  document.querySelectorAll('[data-copy]').forEach(el=>el.textContent=copy[el.dataset.copy]);
  for(const [key,dict] of [['category',taxonomy.quickCategories],['venueType',taxonomy.venueTypes],['cuisine',taxonomy.cuisines],['dietary',taxonomy.dietary]]){const el=$('nearby-'+key);el.innerHTML=(key==='category'?'':`<option value="all">${esc(copy.all)}</option>`)+Object.entries(dict).map(([id,label])=>`<option value="${id}">${esc(label[lang])}</option>`).join('');el.value=filters[key];}
  $('nearby-radius').value=filters.radius;
