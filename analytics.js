@@ -63,7 +63,7 @@
     else if (!flushTimer && typeof window.setTimeout === "function") flushTimer = window.setTimeout(() => { flushTimer = null; flush(); }, 1000);
   }
   const consent = { analytics: false, marketing: false };
-  const sent = { gaPage: false, gaMap: false, gaPlace: false, pixelPage: false, pixelMap: false };
+  const sent = { gaPage: false, gaMap: false, gaPlace: false, pixelPage: false, pixelMap: false, pixelLead: false };
   const debug = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get("analytics_debug") === "1";
   let gaLoaded = false;
   let pixelLoaded = false;
@@ -270,6 +270,14 @@
     if (consent.analytics && gaId) {
       loadGa();
       window.gtag("event", eventName, { ...context(), ...safe, send_to: gaId });
+    }
+    // The request form calls this only after the API accepts the inquiry.
+    // Do not replay an unconsented request or send the form fields to Meta.
+    if (eventName === "personal_map_request" && location.pathname === "/personal-trip.html" &&
+        safe.source_surface === "personal_trip" && consent.marketing && pixelId && !sent.pixelLead) {
+      loadPixel();
+      window.fbq("track", "Lead");
+      sent.pixelLead = true;
     }
     if (debug) console.info("[WROC analytics]", eventName, { ...context(), ...safe });
     return consent.analytics && Boolean(gaId);
