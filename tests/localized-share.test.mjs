@@ -33,7 +33,8 @@ test('personal-map request previews are safe without executing JavaScript',()=>{
   assert.ok(html.includes(`/personal-trip.html?lang=${lang}`));
   assert.doesNotMatch(html,/mailto:|[\w.+-]+@gmail\.com/i);
  }
- const head=readFileSync(resolve(root,'personal-trip.html'),'utf8').split('</head>')[0];
- assert.doesNotMatch(head,/[\u0590-\u05ff]/,'direct links have an English metadata fallback');
+ const direct=readFileSync(resolve(root,'dist/client/personal-trip.html'),'utf8');
+ assert.doesNotMatch(direct,/[\u0590-\u05ff]/,'direct links and first paint have an English fallback');
+ const head=direct.split('</head>')[0];
  assert.ok(head.includes(`twitter:image" content="${image}"`));
 });
