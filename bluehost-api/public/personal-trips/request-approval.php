@@ -44,13 +44,28 @@ function approvalActivate(string $private): array {
   $p=['version'=>1,'activatedAt'=>gmdate('c'),'legacyBindings'=>$bindings];approvalSave(approvalDir($private).'/approval-policy.json',$p);approvalSave(approvalDir($private).'/approval-active',['version'=>1,'activatedAt'=>$p['activatedAt']]);return $p;
  });
 }
-function approvalDecide(string $private,string $ref,string $actor,string $decision,string $method='owner-dashboard',string $evidence=''): array {
+function approvalDecide(string $private,string $ref,string $actor,string $decision,string $method='owner-dashboard',string $evidence='',bool $withoutPayment=false,string $reason=''): array {
  if(!preg_match('/^[a-f0-9]{64}$/D',$actor)||!in_array($decision,['approved','rejected'],true)||!in_array($method,['owner-dashboard','direct-owner-instruction'],true))throw new InvalidArgumentException('Invalid decision');
- if($method==='direct-owner-instruction'&&(!preg_match('/^[A-Za-z0-9._:\/-]{8,240}$/D',$evidence)||$decision!=='approved'))throw new InvalidArgumentException('Record the specific owner instruction reference');
- return approvalLocked($private,function()use($private,$ref,$actor,$decision,$method,$evidence){
+ if($method==='direct-owner-instruction'&&(!preg_match('/^[A-Za-z0-9._:\\/-]{8,240}$/D',$evidence)||$decision!=='approved'))throw new InvalidArgumentException('Record the specific owner instruction reference');
+ return approvalLocked($private,function()use($private,$ref,$actor,$decision,$method,$evidence,$withoutPayment,$reason){
   $found=approvalFind($private,$ref);if(!$found)throw new InvalidArgumentException('Request not found');$r=$found['record'];
-  if(isset($r['approval'])){if(($r['approval']['decision']??'')===$decision)return $r;throw new InvalidArgumentException('This request already has a decision.');}
-  $r['approvalRequired']=true;$r['source']=$r['source']??'website';$r['approval']=['decision'=>$decision,'actor'=>$actor,'at'=>gmdate('c'),'method'=>$method,'evidence'=>$evidence,'scope'=>$decision==='approved'?['production','access','delivery']:[]];
+  if(isset($r['approval'])){
+   if(($r['approval']['decision']??'')!==$decision)throw new InvalidArgumentException('This request already has a decision.');
+   if(!$withoutPayment||mapPayWaived($r))return $r;
+  }else{
+   $r['approvalRequired']=true;$r['source']=$r['source']??'website';
+   $r['approval']=['decision'=>$decision,'actor'=>$actor,'at'=>gmdate('c'),'method'=>$method,'evidence'=>$evidence,'scope'=>$decision==='approved'?['production','access','delivery']:[]];
+  }
+  if($withoutPayment&&$decision!=='approved')throw new InvalidArgumentException('The unpaid exception applies only to approval.');
+  $q=mapPayLoad($private,(string)($r['paymentQuote']??''));
+  if($decision==='approved'){
+   if($withoutPayment){
+    $reason=trim($reason);
+    if($reason===''||strlen($reason)>500||preg_match('/[\x00-\x1F]/',$reason))throw new InvalidArgumentException('Confirm approval without payment and enter a short reason.');
+    if(isset($r['production'])||(isset($r['paymentQuote'])&&(!$q||($q['state']??'')!=='void')))throw new InvalidArgumentException('Cancel or review the existing payment proposal before approving without payment.');
+    $r['paymentWaiver']=['reference'=>$ref,'actor'=>$actor,'at'=>gmdate('c'),'reason'=>$reason,'scope'=>'this-request-only'];
+   }elseif(!mapPaySatisfied($private,$r))throw new InvalidArgumentException('Verified payment is required for standard approval. Use the explicit approve-without-payment option only when intended.');
+  }elseif(isset($r['paymentQuote'])&&(!$q||($q['state']??'')!=='void'))throw new InvalidArgumentException('Cancel or review the payment proposal before declining this request.');
   $r['status']=$decision==='approved'?'approved':'rejected';approvalSave($found['path'],$r);return $r;
  });
 }

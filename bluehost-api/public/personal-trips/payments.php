@@ -64,13 +64,49 @@ function mapPaySave(string $private,array $q): void { approvalSave(mapPayDir($pr
 function mapPayRequired(string $private,array $r): bool {
     if(isset($r['paymentQuote']))return true;
     $policy=approvalRead(mapPayDir($private).'/policy.json');
+    if($policy===null&&is_file(mapPayDir($private).'/policy.json'))return true;
     return $policy!==null&&!in_array($r['reference']??'', $policy['preservedRequests']??[],true);
 }
 function mapPaySatisfied(string $private,array $r): bool {
+    if(mapPayWaived($r))return true;
     if(!mapPayRequired($private,$r))return true;
     $q=mapPayLoad($private,(string)($r['paymentQuote']??''));
     return $q && ($q['reference']??'')===($r['reference']??'') && ($q['state']??'')==='paid'
         && isset($q['acceptedAt'],$q['captureId'],$q['verifiedAt']) && ($q['verifiedMerchant']??'')===($q['merchantId']??'');
+}
+function mapPayWaived(array $r): bool {
+    $w=$r['paymentWaiver']??null;
+    return approvalGranted($r)&&is_array($w)&&($w['reference']??'')===($r['reference']??'')
+        &&preg_match('/^[a-f0-9]{64}$/D',(string)($w['actor']??''))
+        &&is_string($w['at']??null)&&trim((string)($w['reason']??''))!==''
+        &&($w['scope']??'')==='this-request-only';
+}
+function mapPayCanQuote(string $private,array $r): bool {
+    $ref=(string)($r['reference']??'');$a=$r['approval']??null;
+    $legacy=in_array($ref,approvalRead(approvalDir($private).'/approval-policy.json')['legacyBindings']??[],true);
+    return preg_match('/^WL-[A-Z0-9]{12}$/D',$ref)&&!$legacy&&!isset($r['production'])
+        &&($r['status']??'')!=='rejected'&&(!$a||approvalGranted($r))&&!mapPayWaived($r);
+}
+function mapPayStatus(string $private,array $r): array {
+    $q=mapPayLoad($private,(string)($r['paymentQuote']??''));
+    if(mapPayWaived($r))return ['state'=>'waived','label'=>'Approved without payment','tone'=>'waived','quote'=>null];
+    if(!$q){
+        if(isset($r['paymentQuote']))return ['state'=>'needs-review','label'=>'Payment record unavailable · review required','tone'=>'review','quote'=>null];
+        return ['state'=>mapPayRequired($private,$r)?'unpaid':'not-required','label'=>mapPayRequired($private,$r)?'Not paid · no payment link yet':'Payment not required for this request','tone'=>'unpaid','quote'=>null];
+    }
+    $state=(string)($q['state']??'');
+    if(($q['reference']??'')!==($r['reference']??''))$state='needs-review';
+    if($state==='paid'&&!mapPaySatisfied($private,$r))$state='needs-review';
+    if(!in_array($state,['paid','needs-review','void'],true)&&(int)($q['expiresAt']??0)<time())$state='expired';
+    $labels=['paid'=>'Paid and verified','offered'=>'Not paid · awaiting proposal acceptance','accepted'=>'Not paid · awaiting payment','payment-created'=>'Not paid · checkout started','payment-pending'=>'Payment pending · not verified','needs-review'=>'Payment needs review','void'=>'Not paid · proposal cancelled','expired'=>'Not paid · proposal expired'];
+    return ['state'=>$state,'label'=>$labels[$state]??'Payment status unavailable · review required','tone'=>$state==='paid'?'paid':($state==='needs-review'?'review':'unpaid'),'quote'=>$q];
+}
+function mapPayStatusHtml(string $private,array $r,string $returnTo='requests'): void {
+    $s=mapPayStatus($private,$r);$q=$s['quote'];
+    ?><section class="request-payment" aria-label="Payment status"><p class="payment-status payment-<?=h($s['tone'])?>"><strong>Payment:</strong> <?=h($s['label'])?></p><?php
+    if($q&&isset($q['currency'],$q['prices'][$q['currency']])):?><p>Quoted total: <?=h($q['currency'].' '.$q['prices'][$q['currency']])?></p><?php endif;
+    if($s['state']==='paid'):?><p>Verified: <?=h((string)$q['verifiedAt'])?></p><?php elseif($s['state']==='waived'):?><p>Owner exception: <?=h((string)$r['paymentWaiver']['reason'])?><br>Recorded: <?=h((string)$r['paymentWaiver']['at'])?></p><?php endif;
+    if($q&&isset($q['orderId'])):?><form method="post" action="?action=pay-check"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><input type="hidden" name="id" value="<?=h($q['id'])?>"><input type="hidden" name="returnTo" value="<?=h($returnTo==='requests'?'requests':'pay-owner')?>"><button>Refresh payment status</button><p role="status"></p></form><?php endif;?></section><?php
 }
 function mapPayQuote(string $private,string $actor,array $input): array {
     $ref=(string)($input['reference']??'');$prices=[];
@@ -86,7 +122,7 @@ function mapPayQuote(string $private,string $actor,array $input): array {
     $c=mapPayConfig($private);if(!mapPayReady($c)||!approvalRead(mapPayDir($private).'/policy.json'))throw new InvalidArgumentException('Activate the verified payment account first.');
     return approvalLocked($private,function()use($private,$actor,$ref,$prices,$terms,$days,$c){
         $found=approvalFind($private,$ref);$r=$found['record']??[];
-        if(!approvalGranted($r)||isset($r['production']))throw new InvalidArgumentException('An approved request that has not entered preparation is required.');
+        if(!mapPayCanQuote($private,$r))throw new InvalidArgumentException('A current request that has not entered preparation is required. Approval to prepare is a separate step after payment.');
         if(isset($r['paymentQuote']))throw new InvalidArgumentException('This request already has a quote. Cancel its unpaid quote before replacing it.');
         $lang=$r['details']['language']??'';if(!in_array($lang,['he','en','pl','de','cs'],true))throw new InvalidArgumentException('Original customer language required.');
         $q=['version'=>1,'id'=>bin2hex(random_bytes(16)),'reference'=>$ref,'language'=>$lang,'createdAt'=>gmdate('c'),'createdBy'=>$actor,'expiresAt'=>time()+$days*86400,'prices'=>$prices,'terms'=>$terms,'merchantId'=>$c['merchant_id'],'mode'=>$c['mode'],'state'=>'offered'];
@@ -95,7 +131,8 @@ function mapPayQuote(string $private,string $actor,array $input): array {
 }
 function mapPayActiveRequest(string $private,array $q): array {
     $r=approvalFind($private,$q['reference'])['record']??[];
-    if(!approvalGranted($r)||($r['paymentQuote']??'')!==$q['id'])throw new InvalidArgumentException('Quote is unavailable.');
+    if(!$r||($r['status']??'')==='rejected'||($r['approval']['decision']??'')==='rejected'
+        ||($r['paymentQuote']??'')!==$q['id']||!preg_match('/^[a-f0-9]{64}$/D',(string)($q['createdBy']??''))||mapPayWaived($r))throw new InvalidArgumentException('Quote is unavailable.');
     return $r;
 }
 function mapPayValidateOrder(array $q,array $order,array $c): ?array {

@@ -167,5 +167,71 @@ class Payments(unittest.TestCase):
   self.assertEqual(self.qread()['state'],'accepted');self.assertEqual(self.qread()['prices']['EUR'],'50.00')
   self.order();self.assertEqual(self.pay('pay-capture',token=self.token,orderId='ANOTHERORDER123')[0],409)
   self.assertNotIn('captures',json.loads((self.root/'provider.json').read_text()))
+ def unapprove(self):
+  r=json.loads(self.path.read_text());r.pop('approval',None);r['status']='pending-owner-approval';self.path.write_text(json.dumps(r))
+ def test_customer_can_pay_before_owner_preparation_approval(self):
+  self.unapprove();self.quote()
+  self.assertNotIn('approval',json.loads(self.path.read_text()))
+  self.new_customer();self.accept();self.order();self.provider(lambda v:v['order'].update(status='APPROVED'))
+  self.assertEqual(self.capture()[0],200);self.assertEqual(self.qread()['state'],'paid')
+  self.assertEqual(self.prep()[0],409) # payment does not grant preparation or access
+  page=self.get('?action=requests')[1]
+  self.assertIn(b'Paid and verified',page);self.assertIn(b'Paid \xc2\xb7 awaiting your approval',page)
+  self.assertIn(b'EUR 50.00',page)
+  self.assertEqual(self.post('request-decision',decision='approved')[0],200)
+  self.assertEqual(self.post('request-start')[0],200)
+ def test_unpaid_standard_approval_is_rejected_without_request_writes(self):
+  self.assertEqual(self.pay('pay-activate')[0],200);self.unapprove();before=self.path.read_bytes()
+  self.assertEqual(self.post('request-decision',decision='approved')[0],409)
+  self.assertEqual(self.path.read_bytes(),before)
+  page=self.get('?action=requests')[1]
+  self.assertIn(b'Not paid',page);self.assertIn(b'no payment link yet',page)
+  self.assertIn(b'value="approved" disabled',page)
+  self.assertIn(b'Prepare proposal and payment link',page)
+  self.assertIn(b'Approve without payment',page)
+ def test_explicit_owner_exception_requires_reason_and_does_not_fabricate_payment(self):
+  self.assertEqual(self.pay('pay-activate')[0],200);self.unapprove()
+  self.assertEqual(self.post('request-decision',decision='approved',withoutPayment='1',paymentReason='')[0],409)
+  self.assertNotIn('approval',json.loads(self.path.read_text()))
+  args={'decision':'approved','withoutPayment':'1','paymentReason':'Complimentary planning for this customer'}
+  self.assertEqual(self.post('request-decision',**args)[0],200)
+  first=self.path.read_bytes();self.assertEqual(self.post('request-decision',**args)[0],200);self.assertEqual(self.path.read_bytes(),first)
+  r=json.loads(first);self.assertEqual(r['paymentWaiver']['actor'],self.owner);self.assertEqual(r['paymentWaiver']['reference'],self.ref)
+  page=self.get('?action=requests')[1];self.assertIn(b'Approved without payment',page);self.assertNotIn(b'Paid and verified',page)
+  self.assertEqual(self.post('request-start')[0],200)
+  self.assertEqual(self.post('request-provision',username='newcustomer',route=json.dumps(self.route))[0],200)
+  provider=json.loads((self.root/'provider.json').read_text());self.assertNotIn('order',provider);self.assertNotIn('captures',provider)
+ def test_live_proposal_must_be_cancelled_before_unpaid_exception_or_decline(self):
+  self.unapprove();self.quote();before=self.path.read_bytes()
+  self.assertEqual(self.post('request-decision',decision='approved',withoutPayment='1',paymentReason='Free')[0],409)
+  self.assertEqual(self.post('request-decision',decision='rejected')[0],409);self.assertEqual(self.path.read_bytes(),before)
+  self.assertEqual(self.pay('pay-void',id=self.q['id'])[0],200)
+  r=json.loads(self.path.read_text());self.assertNotIn('approval',r);self.assertEqual(r['status'],'pending-owner-approval')
+  self.assertEqual(self.post('request-decision',decision='approved',withoutPayment='1',paymentReason='Free')[0],200)
+ def test_customer_cannot_create_unpaid_approval_exception(self):
+  self.unapprove();self.quote();self.new_customer()
+  self.assertEqual(self.post('request-decision',decision='approved',withoutPayment='1',paymentReason='Forged')[0],403)
+  self.assertEqual(self.pay('pay-accept',token=self.token,accept='1',currency='EUR',withoutPayment='1',paymentReason='Forged')[0],200)
+  self.assertNotIn('paymentWaiver',json.loads(self.path.read_text()));self.assertNotIn('approval',json.loads(self.path.read_text()))
+  self.assertEqual(self.prep()[0],409)
+ def test_unverified_paid_flag_is_not_shown_as_verified_and_cannot_approve(self):
+  self.unapprove();self.quote();path=self.private/'payments/quotes'/f'{self.q["id"]}.json'
+  q=self.qread();q['state']='paid';path.write_text(json.dumps(q))
+  page=self.get('?action=requests')[1];self.assertIn(b'Payment needs review',page);self.assertNotIn(b'Paid and verified',page)
+  self.assertEqual(self.post('request-decision',decision='approved')[0],409)
+ def test_missing_payment_record_is_review_not_unpaid_no_proposal(self):
+  self.unapprove();self.quote();(self.private/'payments/quotes'/f'{self.q["id"]}.json').unlink()
+  page=self.get('?action=requests')[1];self.assertIn(b'Payment record unavailable',page);self.assertNotIn(b'no payment link yet',page)
+  self.assertEqual(self.post('request-decision',decision='approved',withoutPayment='1',paymentReason='Free')[0],409)
+ def test_owner_payment_status_refresh_returns_to_request_and_never_captures(self):
+  self.ready_order();self.sign_owner()
+  status,page,headers=self.pay('pay-check',id=self.q['id'],returnTo='requests')
+  self.assertEqual(status,200);self.assertIn(b'Personal map requests',page)
+  self.assertNotIn('captures',json.loads((self.root/'provider.json').read_text()))
+ def test_unreadable_payment_policy_does_not_enable_unpaid_standard_approval(self):
+  self.assertEqual(self.pay('pay-activate')[0],200);self.unapprove()
+  (self.private/'payments/policy.json').write_text('{invalid')
+  self.assertEqual(self.post('request-decision',decision='approved')[0],409)
+  self.assertNotIn('approval',json.loads(self.path.read_text()))
 # Existing approval/access regression suites run separately against the unchanged provider adapter.
 if __name__=='__main__':unittest.main()
