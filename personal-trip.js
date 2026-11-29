@@ -89,7 +89,10 @@
     document.title = `${text('eyebrow')} | Wroc-love`;
     document.querySelectorAll('[data-copy]').forEach(el => { el.textContent = text(el.dataset.copy); });
     document.querySelectorAll('[data-label]').forEach(el => { el.setAttribute('aria-label', text(el.dataset.label)); });
-    document.querySelectorAll('[data-lang]').forEach(el => { el.setAttribute('aria-pressed', String(el.dataset.lang === language)); });
+    document.querySelectorAll('[data-lang]').forEach(el => {
+      el.setAttribute('aria-pressed', String(el.dataset.lang === language));
+      if (el.dataset.lang === 'he') el.textContent = language === 'he' ? 'עברית' : 'Hebrew';
+    });
     document.querySelectorAll('[data-home]').forEach(el => { el.href = `/?lang=${language}`; });
     document.querySelectorAll('[data-maps]').forEach(el => { el.href = `/?lang=${language}#products`; });
     document.querySelectorAll('[data-privacy]').forEach(el => { el.href = `/privacy.html?lang=${language}`; });
@@ -100,6 +103,9 @@
     document.querySelector('meta[name="description"]').content = text('lead');
     document.querySelector('meta[property="og:title"]').content = `${text('eyebrow')} | Wroc-love`;
     document.querySelector('meta[property="og:description"]').content = text('lead');
+    document.querySelector('meta[property="og:locale"]').content = {he:'he_IL',en:'en_GB',pl:'pl_PL',de:'de_DE',cs:'cs_CZ'}[language];
+    document.querySelector('meta[name="twitter:title"]').content = document.title;
+    document.querySelector('meta[name="twitter:description"]').content = text('lead');
   }
   document.querySelectorAll('[data-lang]').forEach(el => el.addEventListener('click', () => setLanguage(el.dataset.lang)));
   document.querySelectorAll('[data-demo]').forEach(el => el.addEventListener('click', () => { demo = el.dataset.demo; renderDemo(); }));
