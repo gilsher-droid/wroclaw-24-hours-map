@@ -165,6 +165,53 @@ test("withdrawal stops later events and clears stored attribution", () => {
   assert.equal(state.calls().length, before + 1); // consent update only
 });
 
+test("a successful personal-map request emits one consented Meta Lead without customer fields", () => {
+  const state = page("https://wroc-love.com/personal-trip.html?lang=en&utm_source=ig&utm_medium=paid_social&utm_campaign=personal-maps&utm_content=ad-fixture", {
+    ga4MeasurementId: "G-ABC123", metaPixelId: "1234567890",
+  });
+  state.window.WROC_ANALYTICS.setConsent({ analytics: true, marketing: true });
+  const pixelEvents = () => Array.from(state.window.fbq.queue, entry => Array.from(entry)).filter(entry => entry[0] === "track");
+  assert.deepEqual(pixelEvents().map(entry => entry[1]), ["PageView"]);
+  state.window.WROC_ANALYTICS.track("personal_map_request", { source_surface: "personal_trip", email: "private@example.com", name: "Private Customer", reference: "WL-PRIVATE", arrival: "2027-01-01" });
+  state.window.WROC_ANALYTICS.track("personal_map_request", { source_surface: "personal_trip" });
+  assert.deepEqual(pixelEvents(), [["track", "PageView"], ["track", "Lead"]]);
+  const request = state.calls().find(entry => entry[0] === "event" && entry[1] === "personal_map_request");
+  assert.equal(request[2].utm_content, "ad-fixture");
+  assert.equal(request[2].site_language, "en");
+  assert.doesNotMatch(JSON.stringify(state.calls()) + JSON.stringify(pixelEvents()), /private@|Private Customer|WL-PRIVATE|2027-01-01/);
+});
+
+test("Meta Lead requires marketing consent independently of analytics and is never replayed later", () => {
+  const state = page("https://wroc-love.com/personal-trip.html?lang=en", { metaPixelId: "1234567890" });
+  state.window.WROC_ANALYTICS.track("personal_map_request", { source_surface: "personal_trip" });
+  assert.equal(state.scripts.length, 0);
+  assert.equal(state.storage.size, 0);
+  state.window.WROC_ANALYTICS.setConsent({ analytics: false, marketing: true });
+  const leadCount = () => Array.from(state.window.fbq.queue, entry => Array.from(entry)).filter(entry => entry[0] === "track" && entry[1] === "Lead").length;
+  assert.equal(leadCount(), 0);
+  state.window.WROC_ANALYTICS.setConsent({ analytics: false, marketing: false });
+  state.window.WROC_ANALYTICS.track("personal_map_request", { source_surface: "personal_trip" });
+  assert.equal(leadCount(), 0);
+  state.window.WROC_ANALYTICS.setConsent({ analytics: false, marketing: true });
+  assert.equal(leadCount(), 0);
+  state.window.WROC_ANALYTICS.track("personal_map_request", { source_surface: "personal_trip" });
+  assert.equal(leadCount(), 1);
+  assert.equal(state.calls().length, 0);
+  assert.equal(state.storage.size, 0);
+});
+
+test("other actions, pages, excluded sessions and analytics-only consent cannot create Meta leads", () => {
+  for (const scenario of ["other-page", "wrong-surface", "analytics-only", "excluded", "test"]) {
+    const url = scenario === "other-page" ? "https://wroc-love.com/" : `https://wroc-love.com/personal-trip.html${scenario === "excluded" ? "?analytics_exclude=1" : scenario === "test" ? "?analytics_test=1" : ""}`;
+    const state = page(url, { ga4MeasurementId: "G-ABC123", metaPixelId: "1234567890" });
+    state.window.WROC_ANALYTICS.setConsent({ analytics: true, marketing: scenario !== "analytics-only" });
+    state.window.WROC_ANALYTICS.track("page_view", { source_surface: "personal_trip" });
+    state.window.WROC_ANALYTICS.track("personal_map_request", { source_surface: scenario === "wrong-surface" ? "website" : "personal_trip" });
+    const leads = Array.from(state.window.fbq?.queue || [], entry => Array.from(entry)).filter(entry => entry[0] === "track" && entry[1] === "Lead");
+    assert.equal(leads.length, 0, scenario);
+  }
+});
+
 test("link events use product IDs, ticker IDs, and domains without query strings", () => {
   const state = page("https://wroc-love.com/?lang=en", { ga4MeasurementId: "G-ABC123" });
   state.window.WROC_ANALYTICS.setConsent({ analytics: true, marketing: false });
