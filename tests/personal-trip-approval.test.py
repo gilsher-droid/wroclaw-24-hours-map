@@ -84,6 +84,27 @@ class Approval(unittest.TestCase):
   self.sign_owner();status,raw,_=self.post('request-verify')
   self.assertEqual(status,200);result=json.loads(raw);self.assertTrue(all(result['checks'].values()));self.assertEqual(result['realCustomerWrites'],0)
   self.assertEqual(list(self.queue.glob('approval-check-*')),[])
+ def test_public_requests_accept_ten_days_and_reject_longer_without_writes(self):
+  import uuid
+  public=self.private.parent/'public/trip-requests';public.mkdir(exist_ok=True)
+  shutil.copy(m.module.ROOT/'bluehost-api/public/trip-requests/index.php',public/'index.php')
+  (self.queue/'config.php').write_text("<?php return ['recipients'=>['owner@example.invalid','other@example.invalid'],'rateSalt'=>'synthetic-only'];")
+  url=self.base.replace('/personal-trips/','/trip-requests/')
+  request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':'en','consent':True,'website':'','arrival':'','days':10,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[]}
+  before={p.name:p.read_bytes() for p in (self.queue/'requests').glob('*.json')}
+  for days in [11,30]:
+   request['days']=days
+   req=urllib.request.Request(url,data=json.dumps(request).encode(),headers={'Content-Type':'application/json','Origin':'https://wroc-love.com'})
+   with self.assertRaises(urllib.error.HTTPError) as error:urllib.request.urlopen(req)
+   self.assertEqual(error.exception.code,422)
+   self.assertEqual(json.load(error.exception),{'accepted':False,'code':'daysLimit','maxTravelDays':10})
+   self.assertEqual({p.name:p.read_bytes() for p in (self.queue/'requests').glob('*.json')},before)
+  request['days']=10
+  req=urllib.request.Request(url,data=json.dumps(request).encode(),headers={'Content-Type':'application/json','Origin':'https://wroc-love.com'})
+  with urllib.request.urlopen(req) as response:self.assertEqual(response.status,201)
+  saved=json.loads((self.queue/'requests'/(request['requestId']+'.json')).read_text())
+  self.assertEqual(saved['details']['days'],10)
+  self.assertEqual(saved['status'],'pending-owner-approval')
  def test_missing_active_policy_fails_closed_and_cannot_rebaseline(self):
   (self.queue/'approval-policy.json').unlink()
   self.sign_owner()

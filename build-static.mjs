@@ -208,7 +208,7 @@ for (const [lang, copy] of Object.entries(shareCopy)) {
 <meta property="og:locale" content="${copy.locale}">
 <meta property="og:type" content="website"><meta property="og:url" content="${shareUrl}">
 <meta property="og:image" content="${image}">
-${name === "personal-trip" ? '<meta property="og:image:alt" content="Wrocław Market Square">\n<meta property="og:image:width" content="1280">\n<meta property="og:image:height" content="850">\n<meta name="twitter:image" content="'+image+'">' : ''}
+${name === "personal-trip" ? '<meta property="og:image:alt" content="Wrocław Market Square">\n<meta property="og:image:width" content="1280">\n<meta property="og:image:height" content="960">\n<meta name="twitter:image" content="'+image+'">' : ''}
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}">
 <meta name="twitter:description" content="${escapeHtml(description)}">
 <link rel="canonical" href="https://wroc-love.com${target}">
