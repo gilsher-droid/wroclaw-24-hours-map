@@ -69,7 +69,7 @@
       const navigate = node('a', text('navigate')); navigate.href = `https://www.google.com/maps/search/?api=1&query=${coordinates.join(',')}`; navigate.target = '_blank'; navigate.rel = 'noopener'; actions.append(navigate);
       let marker;
       if (map) {
-        marker = L.marker(coordinates, { icon: L.divIcon({ className: 'demo-marker', html: String(index + 1), iconSize: [32, 32] }) }).addTo(layer);
+        marker = window.WROC_PHOTO_PIN.create({ photo: place.media.thumbnail || photo, number: index + 1, title: `${index + 1}. ${title}` }).setLatLng(coordinates).addTo(layer);
         const popup = node('div'); popup.dir = language === 'he' ? 'rtl' : 'ltr';
         if (photo) { const image = node('img'); image.src = photo; image.alt = title; popup.append(image); }
         popup.append(node('strong', title));
@@ -79,7 +79,7 @@
       }
       content.append(actions); row.append(content); container.append(row);
     });
-    if (map && bounds.length) { L.polyline(bounds, { color: '#bd903e', dashArray: '6 8', weight: 3 }).addTo(layer); map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 }); }
+    if (map && bounds.length) { L.polyline(bounds, { color: '#bd903e', dashArray: '6 8', weight: 3 }).addTo(layer); map.fitBounds(bounds, { padding: [40, 70], maxZoom: 15 }); }
     document.querySelectorAll('[data-demo]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.demo === demo)));
   }
   function setLanguage(next) {
