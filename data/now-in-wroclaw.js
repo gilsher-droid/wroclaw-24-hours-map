@@ -425,6 +425,170 @@
     "verifiedAt": "2026-11-23",
     "eventStartDate": "2026-11-16",
     "relatedCanonicalPlaceId": "zoo-wroclaw"
+  },
+  {
+    "id": "weekly-2026-11-30-huta",
+    "title": {
+      "he": "שוק חג המולד במתחם התעשייתי נפתח",
+      "en": "HU HU HUTA Christmas market is open",
+      "pl": "Jarmark HU HU HUTA już działa",
+      "de": "Der Weihnachtsmarkt HU HU HUTA ist geöffnet",
+      "cs": "Vánoční trh HU HU HUTA je otevřený"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/ruszyl-jarmark-swiateczny-hu-hu-huta-%7C-zdjecia",
+    "startDate": "2026-11-30",
+    "endDate": "2026-12-06",
+    "category": "event",
+    "priority": "important",
+    "articleUrl": "/news/2026-11-30.html#huta",
+    "status": "confirmed",
+    "verifiedAt": "2026-11-30",
+    "eventStartDate": "2026-11-27",
+    "eventEndDate": "2026-12-31",
+    "mapPlacement": "pending-verified-entrance-coordinates"
+  },
+  {
+    "id": "weekly-2026-11-30-partynice",
+    "title": {
+      "he": "שוק חג במתחם הסוסים וקו אוטובוס עונתי",
+      "en": "Partynice market programme and seasonal S7 bus",
+      "pl": "Program Krainy Koni i sezonowy autobus S7",
+      "de": "Marktprogramm in Partynice und Saisonbus S7",
+      "cs": "Program trhu v Partynicích a sezonní autobus S7"
+    },
+    "url": "https://torpartynice.pl/kalendarz-wydarzen/jarmark-bozonarodzeniowy-kraina-koni/",
+    "startDate": "2026-11-30",
+    "endDate": "2026-12-06",
+    "category": "event",
+    "priority": "important",
+    "articleUrl": "/news/2026-11-30.html#partynice",
+    "status": "announced",
+    "verifiedAt": "2026-11-30",
+    "eventStartDate": "2026-11-28",
+    "eventEndDate": "2026-12-20",
+    "mapPlacement": "pending-verified-entrance-coordinates"
+  },
+  {
+    "id": "weekly-2026-11-30-tram",
+    "title": {
+      "he": "החשמלית המוארת: נסיעות חינם בדצמבר",
+      "en": "Free illuminated tram rides announced",
+      "pl": "Zapowiedziano bezpłatny Światełkowy Tramwaj",
+      "de": "Kostenlose Fahrten mit der Lichterstraßenbahn angekündigt",
+      "cs": "Ohlášeny bezplatné jízdy osvětlenou tramvají"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/swiatelkowy-tramwaj-wraca-na-wroclawskie-tory-darmowe-przejazdy",
+    "startDate": "2026-11-30",
+    "endDate": "2026-12-06",
+    "category": "event",
+    "priority": "important",
+    "articleUrl": "/news/2026-11-30.html#tram",
+    "status": "announced",
+    "verifiedAt": "2026-11-30",
+    "eventStartDate": "2026-12-05",
+    "eventEndDate": "2026-12-20"
+  },
+  {
+    "id": "weekly-2026-11-30-road",
+    "title": {
+      "he": "חיבור חדש בכביש בין פולין לצ׳כיה",
+      "en": "S3 now connects to a new Czech D11 border section",
+      "pl": "S3 połączona z przygranicznym odcinkiem D11",
+      "de": "S3 mit neuem D11-Grenzabschnitt verbunden",
+      "cs": "S3 je propojena s novým hraničním úsekem D11"
+    },
+    "url": "https://www.wroclaw.pl/komunikacja/droga-s3-wreszcie-polaczona-z-czeska-d11-kierowcy-moga-omijac-lubawke",
+    "startDate": "2026-11-30",
+    "endDate": "2026-12-06",
+    "category": "transport",
+    "priority": "important",
+    "articleUrl": "/news/2026-11-30.html#road",
+    "status": "confirmed",
+    "verifiedAt": "2026-11-30",
+    "eventStartDate": "2026-11-27"
+  },
+  {
+    "id": "weekly-2026-11-30-weekend",
+    "title": {
+      "he": "סוף שבוע חגיגי: עץ, מצעד ופסטיבל משפחות",
+      "en": "Plan ahead: tree lighting, parade and family festival",
+      "pl": "Zaplanuj weekend: choinka, parada i rodzinny festiwal",
+      "de": "Wochenendplanung: Weihnachtsbaum, Parade und Familienfest",
+      "cs": "Plán na víkend: strom, průvod a rodinný festival"
+    },
+    "url": "https://www.jarmarkbozonarodzeniowy.com/program",
+    "startDate": "2026-11-30",
+    "endDate": "2026-12-06",
+    "category": "event",
+    "priority": "important",
+    "articleUrl": "/news/2026-11-30.html#weekend",
+    "status": "announced",
+    "verifiedAt": "2026-11-30",
+    "eventStartDate": "2026-12-04",
+    "eventEndDate": "2026-12-06",
+    "relatedCanonicalPlaceId": "rynek"
+  },
+  {
+    "id": "weekly-2026-11-30-daisy",
+    "title": {
+      "he": "מחר בטירת קשונז׳: תערוכת החורף מתוכננת להתחיל",
+      "en": "Książ winter exhibition plans to begin on 1 December",
+      "pl": "Zimowa wystawa w Książ planowana od 1 grudnia",
+      "de": "Winterausstellung in Książ ab 1. Dezember geplant",
+      "cs": "Zimní výstava na Książ plánována od 1. prosince"
+    },
+    "url": "https://www.ksiaz.walbrzych.pl/turystyka/aktualnosci/magia-swiat-daisy-a-christmas-story",
+    "startDate": "2026-11-30",
+    "endDate": "2026-11-30",
+    "category": "event",
+    "priority": "important",
+    "articleUrl": "/news/2026-11-30.html#daisy",
+    "status": "announced",
+    "verifiedAt": "2026-11-30",
+    "eventStartDate": "2026-12-01",
+    "eventEndDate": "2027-01-10",
+    "relatedCanonicalPlaceId": "ksiaz-castle"
+  },
+  {
+    "id": "weekly-2026-11-30-regional",
+    "title": {
+      "he": "טיול אזורי: שוק חג המולד בדז׳רז׳וניוב",
+      "en": "Regional day trip: Dzierżoniów Christmas market",
+      "pl": "Wycieczka w region: jarmark w Dzierżoniowie",
+      "de": "Ausflug in die Region: Weihnachtsmarkt in Dzierżoniów",
+      "cs": "Výlet do regionu: vánoční trh v Dzierżoniówě"
+    },
+    "url": "https://www.dzierzoniow.pl/wydarzenia/dzierzoniowski-osrodek-kultury-zaprasza-na-jarmark-bozonarodzeniowy",
+    "startDate": "2026-11-30",
+    "endDate": "2026-12-06",
+    "category": "event",
+    "priority": "important",
+    "articleUrl": "/news/2026-11-30.html#regional",
+    "status": "announced",
+    "verifiedAt": "2026-11-30",
+    "eventStartDate": "2026-12-05",
+    "eventEndDate": "2026-12-06",
+    "mapPlacement": "pending-verified-entrance-coordinates"
+  },
+  {
+    "id": "weekly-2026-11-30-transport",
+    "title": {
+      "he": "בדקו מסלול: שינויי חשמליות ודחיית חזרת רכבות",
+      "en": "Check your route: tram diversions and rail reopening delay",
+      "pl": "Sprawdź trasę: objazdy tramwajów i późniejszy powrót pociągów",
+      "de": "Route prüfen: Straßenbahnumleitungen und spätere Zugrückkehr",
+      "cs": "Ověřte trasu: odklony tramvají a odložený návrat vlaků"
+    },
+    "url": "https://www.wroclaw.pl/komunikacja/wymiana-krzyzownic-na-placu-teatralnym-tramwaje-maja-zmienione-trasy",
+    "startDate": "2026-11-30",
+    "endDate": "2026-12-04",
+    "category": "transport",
+    "priority": "important",
+    "articleUrl": "/news/2026-11-30.html#transport",
+    "status": "confirmed",
+    "verifiedAt": "2026-11-30",
+    "eventStartDate": "2026-11-28",
+    "eventEndDate": "2026-12-04"
   }
 ].map(item => Object.freeze({ ...item, title: Object.freeze(item.title) })));
 })();

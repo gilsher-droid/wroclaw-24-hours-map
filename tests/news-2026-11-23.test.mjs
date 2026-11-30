@@ -16,7 +16,7 @@ test('Canonical visitor notices preserve identities, expire and localize their l
  assert.equal(Object.keys(window.WROC_CATALOG.places).length,347);assert.equal(Object.keys(window.WROC_CATALOG.aliases).length,269);
  const api=window.WROC_PLACE_VISITS;
  assert.equal(api.forPlace('rynek',new Date('2026-11-23T12:00:00Z')).length,1);
- assert.equal(api.forPlace('rynek',new Date('2026-11-29T23:00:00Z')).length,0);
+ assert.equal(api.forPlace('rynek',new Date('2026-11-29T23:00:00Z')).filter(x=>x.id==='wroclaw-christmas-market-2026-27-open').length,0);
  const notice=api.forPlace('zoo-wroclaw',new Date('2026-11-23T12:00:00Z'))[0];assert.equal(notice.status,'announced');assert.ok(!('wheelchairAccessible' in notice));
  assert.ok(api.html('rynek','pl',new Date('2026-11-23T12:00:00Z')).includes('/news/2026-11-23-pl.html#markets'));
 });

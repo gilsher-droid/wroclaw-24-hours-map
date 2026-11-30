@@ -167,7 +167,7 @@ window.WROC_PLACE_VISIT_UPDATES = Object.freeze([
     "kind": "seasonal-event",
     "status": "announced",
     "validFrom": "2026-11-16",
-    "validTo": "2026-11-30",
+    "validTo": "2026-11-29",
     "eventStartDate": "2026-12-01",
     "eventEndDate": "2027-01-10",
     "verifiedAt": "2026-11-16",
@@ -280,5 +280,94 @@ window.WROC_PLACE_VISIT_UPDATES = Object.freeze([
       "https://www.turystyczna13.pl/dolnoslaski-szlak-pjm/"
     ],
     "note": "Dated information only. Canonical place and coordinates unchanged; PJM is not a physical-accessibility assertion."
+  },
+  {
+    "id": "weekly-2026-11-30-weekend",
+    "canonicalPlaceId": "rynek",
+    "kind": "visitor-service-update",
+    "status": "announced",
+    "validFrom": "2026-11-30",
+    "validTo": "2026-12-06",
+    "eventStartDate": "2026-12-04",
+    "eventEndDate": "2026-12-06",
+    "verifiedAt": "2026-11-30",
+    "title": {
+      "he": "סוף שבוע חגיגי: עץ, מצעד ופסטיבל משפחות",
+      "en": "Plan ahead: tree lighting, parade and family festival",
+      "pl": "Zaplanuj weekend: choinka, parada i rodzinny festiwal",
+      "de": "Wochenendplanung: Weihnachtsbaum, Parade und Familienfest",
+      "cs": "Plán na víkend: strom, průvod a rodinný festival"
+    },
+    "text": {
+      "he": "בתוכנית השוק המרכזי: הדלקת עץ חג המולד ב־4 בדצמבר ב־18:00, ומצעד ליד העץ ב־6 בדצמבר ב־17:00. באצטדיון הוכרז פסטיבל משפחות ל־5 ול־6 בדצמבר; בדקו שעות וכרטיסים אצל המארגן. כל אלה אירועים עתידיים.\nRynek\nSanta Claus Festival, Tarczyński Arena",
+      "en": "The main-market programme announces tree lighting on 4 December at 18:00 and a parade near the tree on 6 December at 17:00. Santa Claus Festival at Tarczyński Arena is announced for 5-6 December; check current hours and tickets with the organizer. All are upcoming events.",
+      "pl": "Program głównego jarmarku zapowiada rozświetlenie choinki 4 grudnia o 18:00 i paradę przy choince 6 grudnia o 17:00. Santa Claus Festival na Tarczyński Arena zapowiedziano na 5-6 grudnia; sprawdź godziny i bilety u organizatora. Wszystkie wydarzenia są jeszcze przed nami.",
+      "de": "Das Hauptmarktprogramm kündigt das Einschalten der Baumbeleuchtung am 4. Dezember um 18:00 und eine Parade beim Baum am 6. Dezember um 17:00 an. Santa Claus Festival in der Tarczyński Arena ist für 5.-6. Dezember angekündigt; Zeiten und Karten beim Veranstalter prüfen. Alle Termine stehen bevor.",
+      "cs": "Program hlavního trhu oznamuje rozsvícení stromu 4. prosince v 18:00 a průvod u stromu 6. prosince v 17:00. Santa Claus Festival v Tarczyński Arena je ohlášen na 5.-6. prosince; časy a vstupenky ověřte u pořadatele. Všechny akce teprve proběhnou."
+    },
+    "articleUrl": "/news/2026-11-30.html#weekend",
+    "sourceUrls": [
+      "https://www.jarmarkbozonarodzeniowy.com/program",
+      "https://santaclausfestival.pl/"
+    ]
+  },
+  {
+    "id": "weekly-2026-11-30-transport",
+    "canonicalPlaceId": "zoo-wroclaw",
+    "kind": "visitor-service-update",
+    "status": "confirmed",
+    "validFrom": "2026-11-30",
+    "validTo": "2026-12-04",
+    "eventStartDate": "2026-11-28",
+    "eventEndDate": "2026-12-04",
+    "verifiedAt": "2026-11-30",
+    "title": {
+      "he": "בדקו מסלול: שינויי חשמליות ודחיית חזרת רכבות",
+      "en": "Check your route: tram diversions and rail reopening delay",
+      "pl": "Sprawdź trasę: objazdy tramwajów i późniejszy powrót pociągów",
+      "de": "Route prüfen: Straßenbahnumleitungen und spätere Zugrückkehr",
+      "cs": "Ověřte trasu: odklony tramvají a odložený návrat vlaků"
+    },
+    "text": {
+      "he": "קווי החשמלית 0, 6, 7 ו־17 נוסעים במסלולים חלופיים בגלל עבודות בכיכר התיאטרון, מ־28 בנובמבר עד סוף השירות ב־4 בדצמבר. בנפרד, חזרת הרכבות בקטע האזורי נדחתה ל־31 בדצמבר, עם המשך אוטובוסים חלופיים. זהו מועד יעד, לא חידוש תנועה שכבר התרחש.\nPlac Teatralny\nKamieniec Ząbkowicki - Dzierżoniów",
+      "en": "Trams 0, 6, 7 and 17 are diverted for Plac Teatralny works from 28 November through the end of service on 4 December. Separately, rail reopening between Kamieniec Ząbkowicki and Dzierżoniów is now targeted for 31 December, with replacement buses continuing. The rail date is a plan, not a completed reopening.",
+      "pl": "Tramwaje 0, 6, 7 i 17 kursują objazdami z powodu prac na Placu Teatralnym od 28 listopada do końca kursowania 4 grudnia. Osobno: powrót pociągów Kamieniec Ząbkowicki-Dzierżoniów jest obecnie planowany na 31 grudnia; do tego czasu pozostają autobusy zastępcze. To termin planowany, nie dokonane przywrócenie ruchu.",
+      "de": "Die Straßenbahnen 0, 6, 7 und 17 werden wegen Arbeiten am Plac Teatralny vom 28. November bis Betriebsschluss am 4. Dezember umgeleitet. Unabhängig davon ist die Zugrückkehr zwischen Kamieniec Ząbkowicki und Dzierżoniów nun für 31. Dezember geplant; Ersatzbusse bleiben. Der Bahntermin ist ein Plan, keine erfolgte Wiedereröffnung.",
+      "cs": "Tramvaje 0, 6, 7 a 17 jedou kvůli pracím na Plac Teatralny odklonem od 28. listopadu do konce provozu 4. prosince. Samostatně: návrat vlaků Kamieniec Ząbkowicki-Dzierżoniów je nyní plánován na 31. prosince, zatím pokračují náhradní autobusy. Jde o plánovaný termín, ne již obnovený provoz."
+    },
+    "articleUrl": "/news/2026-11-30.html#transport",
+    "sourceUrls": [
+      "https://www.wroclaw.pl/komunikacja/wymiana-krzyzownic-na-placu-teatralnym-tramwaje-maja-zmienione-trasy",
+      "https://www.wroclaw.pl/komunikacja/nowy-termin-wznowienia-kursowania-pociagow-miedzy-dzierzoniowem-a-zabkowicami-slaskimi"
+    ]
+  },
+  {
+    "id": "weekly-2026-11-30-daisy",
+    "canonicalPlaceId": "ksiaz-castle",
+    "kind": "seasonal-event",
+    "status": "announced",
+    "validFrom": "2026-11-30",
+    "validTo": "2026-11-30",
+    "eventStartDate": "2026-12-01",
+    "eventEndDate": "2027-01-10",
+    "verifiedAt": "2026-11-30",
+    "articleUrl": "/news/2026-11-30.html#daisy",
+    "sourceUrls": [
+      "https://www.ksiaz.walbrzych.pl/turystyka/aktualnosci/magia-swiat-daisy-a-christmas-story"
+    ],
+    "title": {
+      "he": "מחר בטירת קשונז׳: תערוכת החורף מתוכננת להתחיל",
+      "en": "Książ winter exhibition plans to begin on 1 December",
+      "pl": "Zimowa wystawa w Książ planowana od 1 grudnia",
+      "de": "Winterausstellung in Książ ab 1. Dezember geplant",
+      "cs": "Zimní výstava na Książ plánována od 1. prosince"
+    },
+    "text": {
+      "he": "הטירה מפרסמת תערוכת חורף מ־1 בדצמבר עד 10 בינואר 2027, עם כ־200 עצי חג ועיצוב בהשראת הנסיכה דייזי. נכון למהדורת 30 בנובמבר זו עדיין פתיחה מתוכננת. בדקו שעות, כרטיסים ואילו מסלולים כוללים את התערוכה.\nZamek Książ\nDaisy. A Christmas Story",
+      "en": "Książ Castle announces Daisy. A Christmas Story for 1 December-10 January 2027, with around 200 Christmas trees and decorated rooms. As of this 30 November edition, opening remains planned. Check hours, tickets and which tours include the exhibition.",
+      "pl": "Zamek Książ zapowiada Daisy. A Christmas Story od 1 grudnia do 10 stycznia 2027, z około 200 choinkami i udekorowanymi komnatami. W wydaniu z 30 listopada otwarcie pozostaje planowane. Sprawdź godziny, bilety i trasy obejmujące wystawę.",
+      "de": "Schloss Książ kündigt Daisy. A Christmas Story für 1. Dezember bis 10. Januar 2027 an, mit rund 200 Weihnachtsbäumen und geschmückten Räumen. Zum Stand dieser Ausgabe vom 30. November ist die Eröffnung noch geplant. Zeiten, Karten und enthaltene Besichtigungsrouten prüfen.",
+      "cs": "Zámek Książ oznamuje Daisy. A Christmas Story od 1. prosince do 10. ledna 2027, s přibližně 200 vánočními stromky a vyzdobenými pokoji. K datu vydání 30. listopadu jde stále o plánované otevření. Ověřte časy, vstupenky a prohlídkové trasy."
+    }
   }
 ].map(update => Object.freeze(update)));
