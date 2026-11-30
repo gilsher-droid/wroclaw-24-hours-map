@@ -67,7 +67,54 @@ test("language changes and history navigation update one canonical without addin
   state.handlers.get("popstate")();
   assert.equal(canonical(state), "https://wroc-love.com/?lang=de");
   vm.runInNewContext(script, state.context);
-  assert.equal(state.elements.length, 7);
+  assert.equal(state.elements.filter(x => x.attributes.rel).length, 7);
+});
+
+test("foreign homepage search and link metadata never retain Hebrew after a language switch", () => {
+  const state = page("https://wroc-love.com/?lang=he&utm_source=facebook&utm_content=original");
+  const metadata = key => state.head.querySelector(`meta[property="${key}"]`)
+    || state.head.querySelector(`meta[name="${key}"]`);
+  assert.match(state.context.document.title, /וורוצלב/);
+  const initialCount = state.elements.length;
+  for (const language of ["en", "pl", "de", "cs", "he", "en"]) {
+    state.handlers.get("wroc-language-change")({ detail: { language } });
+    assert.equal(state.elements.length, initialCount, "metadata is updated rather than duplicated");
+    assert.equal(metadata("og:title").attributes.content, state.context.document.title);
+    assert.equal(metadata("twitter:title").attributes.content, state.context.document.title);
+    assert.equal(metadata("og:url").attributes.content, canonical(state));
+    assert.equal(metadata("description").attributes.content, metadata("og:description").attributes.content);
+    assert.equal(metadata("description").attributes.content, metadata("twitter:description").attributes.content);
+    if (language !== "he") {
+      for (const node of state.elements.filter(x => x.attributes.content)) {
+        assert.doesNotMatch(node.attributes.content, /[\u0590-\u05ff]/, JSON.stringify(node.attributes));
+      }
+    }
+  }
+  assert.equal(metadata("og:image").attributes.content, "https://wroc-love.com/assets/rynek-market-square.jpg");
+  assert.equal(state.context.location.search, "?lang=he&utm_source=facebook&utm_content=original");
+});
+
+test("the final rendered language wins over a translated or saved homepage title", () => {
+  const state = page("https://wroc-love.com/");
+  state.context.document.documentElement = { lang: "en" };
+  state.context.document.title = "פחות זמן לתכנן";
+  state.handlers.get("DOMContentLoaded")();
+  assert.equal(state.context.document.title, "WROC-LOVE | Wrocław and Lower Silesia travel maps");
+  assert.equal(canonical(state), "https://wroc-love.com/?lang=en");
+  assert.doesNotMatch(state.head.querySelector('meta[name="description"]').attributes.content, /[\u0590-\u05ff]/);
+});
+
+test("the public homepage declares the real brand without exposing the owner identity", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const schema = JSON.parse(html.match(/<script type="application\/ld\+json" id="wroc-brand-schema">([\s\S]*?)<\/script>/)[1]);
+  const website = schema["@graph"].find(x => x["@type"] === "WebSite");
+  const organization = schema["@graph"].find(x => x["@type"] === "Organization");
+  assert.equal(website.name, "WROC-LOVE");
+  assert.equal(website.url, "https://wroc-love.com/");
+  assert.ok(website.alternateName.includes("wroc-love.com"));
+  assert.equal(website.publisher["@id"], organization["@id"]);
+  assert.doesNotMatch(JSON.stringify(schema), /\b(?:Gil Sher|Rachel Filer)\b|רחל|גיל שר|@gmail\.com/i);
+  assert.ok(html.indexOf('<title>') < html.indexOf('data-public-page-seo'), "initial metadata exists before the language updater runs");
 });
 
 test("unknown language and index alias normalize without copying filters, fragments or tracking", () => {
