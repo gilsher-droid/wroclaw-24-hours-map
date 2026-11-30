@@ -504,6 +504,7 @@
     translateAttributes();
     updateLanguageLinks();
     document.querySelectorAll(".site-language-button").forEach((button) => {
+      if (button.dataset.lang === "he") button.textContent = language === "he" ? "עברית" : "HE";
       const active = button.dataset.lang === language;
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
@@ -524,7 +525,7 @@
     const switcher = document.createElement("div");
     switcher.className = "site-language-switcher";
     switcher.setAttribute("aria-label", "Language");
-    const labels = { he: "עברית", en: "English", pl: "Polski", de: "Deutsch", cs: "Čeština" };
+    const labels = { he: language === "he" ? "עברית" : "HE", en: "English", pl: "Polski", de: "Deutsch", cs: "Čeština" };
     switcher.innerHTML = supported.map((code) => `<button type="button" class="site-language-button" data-lang="${code}">${labels[code]}</button>`).join("");
     switcher.addEventListener("click", (event) => {
       const button = event.target.closest("button[data-lang]");
