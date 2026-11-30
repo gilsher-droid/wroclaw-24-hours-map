@@ -32,3 +32,27 @@ test('public demo retains routes, layer clearing, popups and card click behavior
  const html=read('personal-trip.html');assert.ok(html.indexOf('/public-photo-pin.js')<html.indexOf('/personal-trip.js'));
  assert.match(read('build-static.mjs'),/"public-photo-pin\.js"/);
 });
+test('actual demo renderer keeps both ordered routes and localized clickable markers in five languages',()=>{
+ const script=read('personal-trip.js');
+ const renderer=script.slice(script.indexOf('  function renderDemo()'),script.indexOf('  function setLanguage('));
+ const catalogWindow={};runInNewContext(read('data/place-catalog.js'),{window:catalogWindow});
+ for(const language of ['he','en','pl','de','cs'])for(const [demo,ids] of Object.entries({oldtown:['rynek','czarna-magia','university'],green:['japanese','hala','fountain']})){
+  const drawn=[];const nodes=[];const root={replaceChildren(){},append(){}};
+  const node=(tag,value,className)=>{const n={tag,textContent:value,className,style:{},children:[],append(...c){this.children.push(...c)},addEventListener(type,fn){this[type]=fn},setAttribute(){},remove(){}};nodes.push(n);return n};
+  const document={createElement:tag=>node(tag),querySelector:()=>root,querySelectorAll:()=>[]};
+  const layer={clearLayers(){drawn.length=0}};
+  const map={setView(){},fitBounds(){}};
+  const L={divIcon:x=>x,marker:(c,options)=>({options,setLatLng(coords){this.coords=coords;return this},addTo(){drawn.push(this);return this},bindPopup(p){this.popup=p},openPopup(){this.opened=true}}),polyline:()=>({addTo(){}})};
+  const window={L,WROC_CATALOG:catalogWindow.WROC_CATALOG};
+  const context={window,L,document,node,language,demo,map,layer,demos:{[demo]:ids},text:x=>x,matchMedia:()=>({matches:true})};
+  runInNewContext(read('public-photo-pin.js')+'\n'+renderer+'\nrenderDemo();renderDemo();',context);
+  assert.equal(drawn.length,3,`${language}/${demo} duplicated markers`);
+  drawn.forEach((m,i)=>{
+   const p=window.WROC_CATALOG.getPlace(ids[i]);
+   assert.deepEqual(Array.from(m.coords),[p.location.coordinates.lat,p.location.coordinates.lng]);
+   assert.equal(m.options.title,`${i+1}. ${p.name[language]||p.localName}`);
+   const face=m.options.icon.html;assert.equal(face.children.at(-1).textContent,String(i+1));
+   assert.equal(face.children[0].src,p.media.thumbnail||p.media.photos[0]);assert.ok(m.popup);
+  });
+ }
+});
