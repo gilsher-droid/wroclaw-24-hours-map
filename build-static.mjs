@@ -78,6 +78,7 @@ for (const file of [
   "personal-trip.css",
   "personal-trip-copy.js",
   "personal-trip.js",
+  "public-photo-pin.js",
   "analytics-config.js",
   "analytics.js",
   "place-telemetry.js",
