@@ -41,7 +41,7 @@ test('actual demo renderer keeps both ordered routes and localized clickable mar
   const node=(tag,value,className)=>{const n={tag,textContent:value,className,style:{},children:[],append(...c){this.children.push(...c)},addEventListener(type,fn){this[type]=fn},setAttribute(){},remove(){}};nodes.push(n);return n};
   const document={createElement:tag=>node(tag),querySelector:()=>root,querySelectorAll:()=>[]};
   const layer={clearLayers(){drawn.length=0}};
-  const map={setView(){},fitBounds(){}};
+  const map={setView(){},fitBounds(){},stop(){},invalidateSize(){}};
   const L={divIcon:x=>x,marker:(c,options)=>({options,setLatLng(coords){this.coords=coords;return this},addTo(){drawn.push(this);return this},bindPopup(p){this.popup=p},openPopup(){this.opened=true}}),polyline:()=>({addTo(){}})};
   const window={L,WROC_CATALOG:catalogWindow.WROC_CATALOG,WROC_PLACE_PANEL:{popup:(p,l)=>`${p.id}:${l}`}};
   const context={window,L,document,node,language,demo,map,layer,demos:{[demo]:ids},text:x=>x,matchMedia:()=>({matches:true})};

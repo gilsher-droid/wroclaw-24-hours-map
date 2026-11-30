@@ -76,7 +76,7 @@
       }
       content.append(actions); row.append(content); container.append(row);
     });
-    if (map && bounds.length) { L.polyline(bounds, { color: '#bd903e', dashArray: '6 8', weight: 3 }).addTo(layer); map.fitBounds(bounds, { padding: [40, 70], maxZoom: 15 }); }
+    if (map && bounds.length) { map.stop(); map.invalidateSize(); L.polyline(bounds, { color: '#bd903e', dashArray: '6 8', weight: 3 }).addTo(layer); map.fitBounds(bounds, { padding: [40, 70], maxZoom: 15, animate: false }); }
     document.querySelectorAll('[data-demo]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.demo === demo)));
   }
   function setLanguage(next) {
