@@ -27,7 +27,7 @@ test('public demo retains routes, layer clearing, popups and card click behavior
  const script=read('personal-trip.js');
  assert.match(script,/oldtown: \['rynek', 'czarna-magia', 'university'\], green: \['japanese', 'hala', 'fountain'\]/);
  assert.match(script,/photo: place\.media\.thumbnail \|\| photo, number: index \+ 1/);
- assert.match(script,/layer\?\.clearLayers\(\)/);assert.match(script,/marker\.bindPopup\(popup\)/);assert.match(script,/marker\.openPopup\(\)/);
+ assert.match(script,/layer\?\.clearLayers\(\)/);assert.match(script,/marker\.bindPopup\(window\.WROC_PLACE_PANEL\.popup\(place, language\)/);assert.match(script,/marker\.openPopup\(\)/);
  assert.doesNotMatch(script,/className: 'demo-marker'/);
  const html=read('personal-trip.html');assert.ok(html.indexOf('/public-photo-pin.js')<html.indexOf('/personal-trip.js'));
  assert.match(read('build-static.mjs'),/"public-photo-pin\.js"/);
@@ -43,7 +43,7 @@ test('actual demo renderer keeps both ordered routes and localized clickable mar
   const layer={clearLayers(){drawn.length=0}};
   const map={setView(){},fitBounds(){}};
   const L={divIcon:x=>x,marker:(c,options)=>({options,setLatLng(coords){this.coords=coords;return this},addTo(){drawn.push(this);return this},bindPopup(p){this.popup=p},openPopup(){this.opened=true}}),polyline:()=>({addTo(){}})};
-  const window={L,WROC_CATALOG:catalogWindow.WROC_CATALOG};
+  const window={L,WROC_CATALOG:catalogWindow.WROC_CATALOG,WROC_PLACE_PANEL:{popup:(p,l)=>`${p.id}:${l}`}};
   const context={window,L,document,node,language,demo,map,layer,demos:{[demo]:ids},text:x=>x,matchMedia:()=>({matches:true})};
   runInNewContext(read('public-photo-pin.js')+'\n'+renderer+'\nrenderDemo();renderDemo();',context);
   assert.equal(drawn.length,3,`${language}/${demo} duplicated markers`);

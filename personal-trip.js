@@ -70,10 +70,7 @@
       let marker;
       if (map) {
         marker = window.WROC_PHOTO_PIN.create({ photo: place.media.thumbnail || photo, number: index + 1, title: `${index + 1}. ${title}` }).setLatLng(coordinates).addTo(layer);
-        const popup = node('div'); popup.dir = language === 'he' ? 'rtl' : 'ltr';
-        if (photo) { const image = node('img'); image.src = photo; image.alt = title; popup.append(image); }
-        popup.append(node('strong', title));
-        marker.bindPopup(popup);
+        marker.bindPopup(window.WROC_PLACE_PANEL.popup(place, language), { maxWidth: 330, minWidth: 260 });
         const show = node('button', text('showMap')); show.type = 'button'; show.style.marginInlineStart = '14px';
         show.addEventListener('click', () => { map.setView(coordinates, 16); marker.openPopup(); document.querySelector('#demo-map').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); }); actions.append(show);
       }
