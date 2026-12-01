@@ -300,6 +300,9 @@ class Payments(unittest.TestCase):
   self.provider(lambda v:v.update(createTimeout=True))
   self.assertEqual(self.pay('pay-order',token=self.token)[0],503)
   before=self.qread();self.assertIn('orderStartedAt',before);self.assertNotIn('orderId',before)
+  self.assertEqual(self.pay('pay-order',token=self.token)[0],409)
+  calls=json.loads((self.root/'provider.json').read_text())['calls']
+  self.assertEqual(sum(x[:2]==['POST','/v2/checkout/orders'] for x in calls),1)
   self.sign_owner();self.assertEqual(self.pay('pay-void',id=self.q['id'])[0],409)
   self.assertEqual(self.qread(),before);self.assertEqual(self.prep()[0],409)
 # Existing approval/access regression suites run separately against the unchanged provider adapter.

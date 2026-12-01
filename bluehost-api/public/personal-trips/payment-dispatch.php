@@ -43,7 +43,7 @@ function mapPayPublicAction(string $private,array $q,array $c,string $action,arr
                 throw new InvalidArgumentException('The existing payment attempt needs review.');
             return ['orderId'=>$q['orderId'],'state'=>$q['state']];
         }
-        if(isset($q['orderStartedAt'])&&$q['orderStartedAt']<time()-18000)throw new InvalidArgumentException('The previous payment attempt needs review.');
+        if(isset($q['orderStartedAt']))throw new InvalidArgumentException('The previous payment attempt needs review.');
         $q['orderStartedAt']??=time();mapPaySave($private,$q);
         $order=mapPayApi($c,'POST','/v2/checkout/orders',[
             'intent'=>'CAPTURE','purchase_units'=>[[
