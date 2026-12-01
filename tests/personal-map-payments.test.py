@@ -20,6 +20,11 @@ class Payments(unittest.TestCase):
   s=s[:start]+'''function mapPayApi(array $c,string $method,string $path,array|object|null $body=null,string $idempotency=''): array {
     $file=dirname(__DIR__,2).'/provider.json';$v=json_decode(file_get_contents($file),true);
     $v['calls'][]=[$method,$path,$idempotency];
+    if($method==='GET'&&str_starts_with($path,'/v2/checkout/orders/')&&isset($v['getFailure'])){
+        file_put_contents($file,json_encode($v));
+        if($v['getFailure']==='missing')throw new MapPayOrderUnavailable('Synthetic inaccessible order.');
+        throw new RuntimeException('Synthetic provider failure.');
+    }
     if(str_ends_with($path,'/webhooks')){$out=$method==='GET'?['webhooks'=>[]]:['id'=>'WEBHOOK12345']+$body;}
     elseif(str_ends_with($path,'/verify-webhook-signature')){$out=['verification_status'=>$v['signature']??'FAILURE'];}
     elseif($path==='/v2/checkout/orders'&&$method==='POST'){
@@ -58,8 +63,9 @@ class Payments(unittest.TestCase):
   if not (self.private/'payments/policy.json').exists():self.assertEqual(self.pay('pay-activate')[0],200)
   args={'reference':self.ref,'prices':'EUR 50\nPLN 220.00\nILS 200.00','scope':'Synthetic planning scope','delivery':'Synthetic delivery and revisions','cancellation':'Synthetic cancellation and refund terms','validDays':'7','termsLanguageConfirmed':'1'}
   result=self.pay('pay-create',**args);self.assertEqual(result[0],200,result[1])
-  q=json.loads(next((self.private/'payments/quotes').glob('*.json')).read_text())
-  body=self.get('?action=pay-owner')[1].decode();token=re.search(r'action=pay-quote&amp;token=([a-f0-9.]+)',body)[1]
+  active=json.loads(self.path.read_text())['paymentQuote']
+  q=json.loads((self.private/'payments/quotes'/f'{active}.json').read_text())
+  body=self.get('?action=pay-owner')[1].decode();token=re.search(r'action=pay-quote&amp;token=('+q['id']+r'\.[a-f0-9]+)',body)[1]
   self.q=q;self.token=token;return q
  def new_customer(self):
   self.client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
@@ -233,5 +239,60 @@ class Payments(unittest.TestCase):
   (self.private/'payments/policy.json').write_text('{invalid')
   self.assertEqual(self.post('request-decision',decision='approved')[0],409)
   self.assertNotIn('approval',json.loads(self.path.read_text()))
+ def test_missing_order_is_review_not_unpaid_and_never_recreated(self):
+  self.quote();self.new_customer();self.accept();self.order();before=self.qread()
+  self.provider(lambda v:v.update(getFailure='missing'))
+  status,body,_=self.pay('pay-status',token=self.token)
+  self.assertEqual(status,200);self.assertEqual(json.loads(body)['state'],'needs-review')
+  self.assertEqual(self.pay('pay-order',token=self.token)[0],409)
+  self.sign_owner();self.assertEqual(self.pay('pay-check',id=self.q['id'])[0],409)
+  self.assertEqual(self.pay('pay-void',id=self.q['id'])[0],409)
+  self.assertEqual(self.qread(),before);self.assertIn(self.prep()[0],[409,503])
+  calls=json.loads((self.root/'provider.json').read_text())['calls']
+  self.assertEqual(sum(x[:2]==['POST','/v2/checkout/orders'] for x in calls),1)
+  self.assertFalse(any(x[1].endswith('/capture') for x in calls))
+ def test_uncertain_transport_failures_preserve_order_and_block_replacement(self):
+  for failure in ['timeout','credentials','merchant-mismatch','unstructured-404']:
+   with self.subTest(failure=failure):
+    self.setUp();self.quote();self.new_customer();self.accept();self.order();before=self.qread()
+    self.provider(lambda v:v.update(getFailure=failure))
+    self.assertEqual(self.pay('pay-order',token=self.token)[0],503)
+    self.sign_owner();self.assertEqual(self.pay('pay-void',id=self.q['id'])[0],503)
+    self.assertEqual(self.qread(),before)
+ def test_live_or_unknown_orders_cannot_be_cancelled_for_replacement(self):
+  for state in ['CREATED','APPROVED','PAYER_ACTION_REQUIRED','COMPLETED','PENDING','UNKNOWN']:
+   with self.subTest(state=state):
+    self.setUp();self.quote();self.new_customer();self.accept();self.order()
+    self.provider(lambda v:v['order'].update(status=state));self.sign_owner()
+    self.assertEqual(self.pay('pay-void',id=self.q['id'])[0],409)
+    self.assertEqual(self.qread()['orderId'],'TESTORDER12345')
+ def test_verified_voided_order_requires_owner_cancellation_and_new_acceptance(self):
+  self.quote();self.new_customer();self.accept();self.order()
+  self.provider(lambda v:v['order'].update(status='VOIDED'))
+  self.assertEqual(self.pay('pay-order',token=self.token)[0],409)
+  self.assertEqual(self.pay('pay-void',id=self.q['id'])[0],403)
+  self.sign_owner();self.assertEqual(self.pay('pay-void',csrf='wrong',id=self.q['id'])[0],403)
+  old=self.qread();self.assertEqual(self.pay('pay-void',id=self.q['id'])[0],200)
+  self.assertEqual(self.qread()['state'],'void');self.assertEqual(self.qread()['orderId'],old['orderId'])
+  self.q=old;self.assertEqual(self.pay('pay-order',token=self.token)[0],409)
+  self.quote();self.assertNotEqual(self.q['id'],old['id']);self.new_customer()
+  self.assertEqual(self.pay('pay-order',token=self.token)[0],409)
+ def test_voided_with_capture_or_mismatched_identity_still_blocks(self):
+  for fault in ['capture','merchant','amount']:
+   with self.subTest(fault=fault):
+    self.setUp();self.quote();self.new_customer();self.accept();self.order()
+    def change(v):
+     v['order']['status']='VOIDED';u=v['order']['purchase_units'][0]
+     if fault=='capture':u['payments']={'captures':[{'id':'CAPTUREOLD','status':'PENDING','amount':u['amount'],'final_capture':True}]}
+     elif fault=='merchant':u['payee']['merchant_id']='OTHER12345'
+     else:u['amount']['value']='1.00'
+    self.provider(change);self.sign_owner();self.assertEqual(self.pay('pay-void',id=self.q['id'])[0],409)
+    self.assertNotEqual(self.qread()['state'],'void')
+ def test_existing_order_is_checked_before_reuse_and_expiry_blocks_reuse(self):
+  self.quote();self.new_customer();self.accept();self.order();self.order()
+  calls=json.loads((self.root/'provider.json').read_text())['calls']
+  self.assertTrue(any(x[:2]==['GET','/v2/checkout/orders/TESTORDER12345'] for x in calls))
+  q=self.qread();q['expiresAt']=1;(self.private/'payments/quotes'/f'{q["id"]}.json').write_text(json.dumps(q))
+  self.assertEqual(self.pay('pay-order',token=self.token)[0],409)
 # Existing approval/access regression suites run separately against the unchanged provider adapter.
 if __name__=='__main__':unittest.main()

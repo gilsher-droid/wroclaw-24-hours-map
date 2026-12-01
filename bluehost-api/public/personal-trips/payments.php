@@ -32,6 +32,7 @@ function mapPayReady(array $c): bool {
       && is_string($c['client_secret']??null) && strlen($c['client_secret'])>=20
       && preg_match('/^[A-Z0-9]{8,32}$/D',(string)($c['merchant_id']??''));
 }
+class MapPayOrderUnavailable extends RuntimeException {}
 function mapPayApi(array $c,string $method,string $path,array|object|null $body=null,string $idempotency=''): array {
     if(!mapPayReady($c)||!preg_match('#^/(?:v1|v2)/[A-Za-z0-9/_-]+$#D',$path)) throw new RuntimeException('Payments are not connected.');
     $base=$c['mode']==='live'?'https://api-m.paypal.com':'https://api-m.sandbox.paypal.com';
@@ -45,6 +46,12 @@ function mapPayApi(array $c,string $method,string $path,array|object|null $body=
     if($body!==null)$options[CURLOPT_POSTFIELDS]=json_encode($body,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
     curl_setopt_array($ch,$options);$raw=curl_exec($ch);$status=curl_getinfo($ch,CURLINFO_HTTP_CODE);unset($ch);
     $data=is_string($raw)?json_decode($raw,true):null;
+    return mapPayApiResponse($method,$path,$status,$data);
+}
+function mapPayApiResponse(string $method,string $path,int $status,mixed $data): array {
+    // Only a structured GET-order 404 is classified; it is NOT proof of non-payment.
+    if($status===404&&$method==='GET'&&preg_match('#^/v2/checkout/orders/[A-Z0-9]{8,40}$#D',$path)
+       &&is_array($data)&&($data['name']??'')==='RESOURCE_NOT_FOUND')throw new MapPayOrderUnavailable('The existing order cannot be verified. Owner review is required before a new payment attempt.');
     if($status<200||$status>=300||!is_array($data)) throw new RuntimeException('Payment provider unavailable. Check the payment status before trying again.');
     return $data;
 }
@@ -153,6 +160,7 @@ function mapPayValidateOrder(array $q,array $order,array $c): ?array {
 function mapPayReconcile(string $private,array $q,array $c,?array $order=null): array {
     mapPayActiveRequest($private,$q);
     if(empty($q['orderId']))return $q;
+    if(!mapPayReady($c)||($q['merchantId']??'')!==$c['merchant_id']||($q['mode']??'')!==$c['mode'])throw new RuntimeException('Payment account unavailable.');
     $order??=mapPayApi($c,'GET','/v2/checkout/orders/'.$q['orderId']);
     $cap=mapPayValidateOrder($q,$order,$c);
     if(!$cap){
