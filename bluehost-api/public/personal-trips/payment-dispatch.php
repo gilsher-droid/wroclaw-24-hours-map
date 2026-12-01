@@ -10,7 +10,13 @@ function mapPayPublicAction(string $private,array $q,array $c,string $action,arr
     mapPayActiveRequest($private,$q);
     if($q['state']==='void')throw new InvalidArgumentException('Quote unavailable.');
     if($action==='pay-status'){
-        if(isset($q['orderId'])&&$q['state']!=='paid'&&$q['state']!=='needs-review')$q=mapPayReconcile($private,$q,$c);
+        if(isset($q['orderId'])&&$q['state']!=='paid'&&$q['state']!=='needs-review'){
+            try{$q=mapPayReconcile($private,$q,$c);}
+            catch(MapPayOrderUnavailable $e){
+                // A missing/inaccessible order remains attached and blocks checkout.
+                $q['state']='needs-review';
+            }
+        }
         return mapPayPublicStatus($q,$c);
     }
     if(!mapPayReady($c)||$q['merchantId']!==$c['merchant_id']||$q['mode']!==$c['mode'])throw new RuntimeException('Payment account unavailable.');
@@ -28,9 +34,16 @@ function mapPayPublicAction(string $private,array $q,array $c,string $action,arr
     }
     if(!isset($q['acceptedAt']))throw new InvalidArgumentException('Accept the proposal before payment.');
     if($action==='pay-order'){
-        if(isset($q['orderId']))return ['orderId'=>$q['orderId'],'state'=>$q['state']];
         if($q['expiresAt']<time())throw new InvalidArgumentException('Proposal expired.');
-        if(isset($q['orderStartedAt'])&&$q['orderStartedAt']<time()-18000)throw new InvalidArgumentException('The previous payment attempt needs review.');
+        if(isset($q['orderId'])){
+            $order=mapPayApi($c,'GET','/v2/checkout/orders/'.$q['orderId']);
+            $q=mapPayReconcile($private,$q,$c,$order);
+            if($q['state']==='paid')return ['orderId'=>$q['orderId'],'state'=>'paid'];
+            if($q['state']!=='payment-created'||($order['status']??'')!=='CREATED'||(isset($q['hold'])||isset($q['captureId'])))
+                throw new InvalidArgumentException('The existing payment attempt needs review.');
+            return ['orderId'=>$q['orderId'],'state'=>$q['state']];
+        }
+        if(isset($q['orderStartedAt']))throw new InvalidArgumentException('The previous payment attempt needs review.');
         $q['orderStartedAt']??=time();mapPaySave($private,$q);
         $order=mapPayApi($c,'POST','/v2/checkout/orders',[
             'intent'=>'CAPTURE','purchase_units'=>[[
@@ -133,8 +146,17 @@ function mapPayDispatch(string $private,string $actor,?array $user,string $actio
             $id=(string)($_POST['id']??'');
             $checkedQuote=approvalLocked($private,function()use($private,$id,$c,$action){
                 $q=mapPayLoad($private,$id);if(!$q)throw new InvalidArgumentException('Quote unavailable.');
-                if(isset($q['orderId']))$q=mapPayReconcile($private,$q,$c);
+                if(isset($q['orderId'])){
+                    $order=mapPayApi($c,'GET','/v2/checkout/orders/'.$q['orderId']);
+                    $q=mapPayReconcile($private,$q,$c,$order);
+                    // Explicit replacement is safe only with a verified terminal order.
+                    // 404, age, payer cancellation and absent capture are insufficient.
+                    if($action==='pay-void'&&(($order['status']??'')!=='VOIDED'||isset($q['captureId'])
+                       ||!empty($order['purchase_units'][0]['payments'])||isset($q['hold'])))
+                        throw new InvalidArgumentException('The existing order must be verified voided without payments before replacing this proposal.');
+                }
                 if($action==='pay-void'){
+                    if(!isset($q['orderId'])&&isset($q['orderStartedAt']))throw new InvalidArgumentException('The previous order creation attempt must be reviewed before replacing this proposal.');
                     if(in_array($q['state'],['paid','needs-review','payment-pending'],true))throw new InvalidArgumentException('This payment needs review and cannot be cancelled here.');
                     $q['state']='void';$q['voidedAt']=gmdate('c');mapPaySave($private,$q);
                     $found=approvalFind($private,$q['reference']);if(($found['record']['paymentQuote']??'')===$q['id']){$r=$found['record'];unset($r['paymentQuote']);$r['status']=approvalGranted($r)?'approved':'pending-owner-approval';approvalSave($found['path'],$r);}
@@ -145,6 +167,7 @@ function mapPayDispatch(string $private,string $actor,?array $user,string $actio
             $notice=$action==='pay-check'?'Payment status checked.':'Unpaid proposal cancelled. No refund or charge was issued.';
         }else jsonReply(['error'=>'Not found'],404);
         mapPayOwnerPage($private,$notice);
-    }catch(InvalidArgumentException $e){jsonReply(['error'=>$e->getMessage(),'code'=>'proposal_unavailable'],409);}
+    }catch(MapPayOrderUnavailable $e){jsonReply(['error'=>'The existing order cannot be verified. Owner review is required before another payment attempt.','code'=>'payment_review_required'],409);}
+     catch(InvalidArgumentException $e){jsonReply(['error'=>$e->getMessage(),'code'=>'proposal_unavailable'],409);}
      catch(Throwable $e){error_log('wroc-map-payment: operation unavailable');jsonReply(['error'=>'Payment service unavailable. Check the existing payment status before trying again.','code'=>'payment_unavailable'],503);}
 }
