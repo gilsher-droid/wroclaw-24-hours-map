@@ -38,6 +38,7 @@ class Payments(unittest.TestCase):
         $out=$v['order'];
     }else {$out=$v['order'];}
     file_put_contents($file,json_encode($v));
+    if($method==='POST'&&$path==='/v2/checkout/orders'&&($v['createTimeout']??false))throw new RuntimeException('Synthetic timeout after provider created order.');
     if(str_ends_with($path,'/capture')&&($v['timeout']??false))throw new RuntimeException('Synthetic timeout after provider completed capture.');
     return $out;
 }'''+s[end:];path.write_text(s)
@@ -294,5 +295,12 @@ class Payments(unittest.TestCase):
   self.assertTrue(any(x[:2]==['GET','/v2/checkout/orders/TESTORDER12345'] for x in calls))
   q=self.qread();q['expiresAt']=1;(self.private/'payments/quotes'/f'{q["id"]}.json').write_text(json.dumps(q))
   self.assertEqual(self.pay('pay-order',token=self.token)[0],409)
+ def test_creation_timeout_without_saved_order_blocks_owner_replacement(self):
+  self.quote();self.new_customer();self.accept()
+  self.provider(lambda v:v.update(createTimeout=True))
+  self.assertEqual(self.pay('pay-order',token=self.token)[0],503)
+  before=self.qread();self.assertIn('orderStartedAt',before);self.assertNotIn('orderId',before)
+  self.sign_owner();self.assertEqual(self.pay('pay-void',id=self.q['id'])[0],409)
+  self.assertEqual(self.qread(),before);self.assertEqual(self.prep()[0],409)
 # Existing approval/access regression suites run separately against the unchanged provider adapter.
 if __name__=='__main__':unittest.main()

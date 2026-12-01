@@ -156,6 +156,7 @@ function mapPayDispatch(string $private,string $actor,?array $user,string $actio
                         throw new InvalidArgumentException('The existing order must be verified voided without payments before replacing this proposal.');
                 }
                 if($action==='pay-void'){
+                    if(!isset($q['orderId'])&&isset($q['orderStartedAt']))throw new InvalidArgumentException('The previous order creation attempt must be reviewed before replacing this proposal.');
                     if(in_array($q['state'],['paid','needs-review','payment-pending'],true))throw new InvalidArgumentException('This payment needs review and cannot be cancelled here.');
                     $q['state']='void';$q['voidedAt']=gmdate('c');mapPaySave($private,$q);
                     $found=approvalFind($private,$q['reference']);if(($found['record']['paymentQuote']??'')===$q['id']){$r=$found['record'];unset($r['paymentQuote']);$r['status']=approvalGranted($r)?'approved':'pending-owner-approval';approvalSave($found['path'],$r);}
