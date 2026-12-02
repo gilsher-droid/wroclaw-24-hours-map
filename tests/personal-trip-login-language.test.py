@@ -37,4 +37,14 @@ class LoginLanguage(unittest.TestCase):
  def test_hebrew_default_and_english_fallback(self):
   for query,language,text in [('', 'he','ברוכים הבאים למפה האישית'),('?lang=de','en','Welcome to your personal map'),('?lang[]=cs','he','ברוכים הבאים למפה האישית')]:
    _,page,_=self.page(query);self.assertIn(('lang="'+language+'"').encode(),page);self.assertIn(text.encode(),page)
+ def test_polish_login_labels_and_direction(self):
+  _,page,_=self.page('?lang=pl');self.assertIn('Witaj na swojej osobistej mapie'.encode(),page);self.assertIn(b'lang="pl" dir="ltr"',page);self.assertIsNone(re.search('[\u0590-\u05ff]',page.decode()))
+ def test_polish_first_sign_in_preserves_account(self):
+  record=json.loads(self.path.read_text());record['language']='pl';self.path.write_text(json.dumps(record));before=self.path.read_bytes();_,page,_=self.page('?lang=pl')
+  status,page,_=self.req(self.client,'?action=login&lang=pl',urlencode({'csrf':self.token(page),'username':'alice','password':'synthetic-only'}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
+  self.assertEqual(status,200);self.assertIn('Wybierz swój osobisty kod'.encode(),page);self.assertIn(b'lang="pl" dir="ltr"',page);self.assertEqual(before,self.path.read_bytes())
+ def test_polish_invalid_login_preserves_account(self):
+  _,page,_=self.page('?lang=pl');before=self.path.read_bytes()
+  status,page,_=self.req(self.client,'?action=login&lang=pl',urlencode({'csrf':self.token(page),'username':'alice','password':'wrong'}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
+  self.assertEqual(status,401);self.assertIn('Dane logowania są nieprawidłowe.'.encode(),page);self.assertEqual(before,self.path.read_bytes())
 if __name__=='__main__':unittest.main()

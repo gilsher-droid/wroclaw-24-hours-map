@@ -4,7 +4,7 @@ declare(strict_types=1);
 function personalAuthLanguage(?array $user,mixed $requested): string {
  $language=$user['language']??$requested;
  if(!is_string($language))return 'he';
- return in_array($language,['he','cs','en'],true)?$language:(in_array($language,['de','pl'],true)?'en':'he');
+ return in_array($language,['he','cs','en','pl'],true)?$language:(in_array($language,['de'],true)?'en':'he');
 }
 function personalAuthCopy(string $language): array {
  $copy=[
@@ -79,6 +79,42 @@ function personalAuthCopy(string $language): array {
 'unsupported'=>'Unsupported action.',
 'changeFirst'=>'Change the temporary code before opening the map.',
 'unavailable'=>'The map is unavailable.',
+],
+'pl'=>[
+'brand'=>'Twoja osobista mapa',
+'welcome'=>'Witaj na swojej osobistej mapie',
+'intro'=>'Zaloguj się za pomocą otrzymanych danych, aby otworzyć swoją mapę.',
+'username'=>'Nazwa użytkownika',
+'password'=>'Hasło',
+'login'=>'Otwórz moją mapę',
+'logout'=>'Wyloguj',
+'choose'=>'Wybierz swój osobisty kod',
+'changeIntro'=>'W pierwszym polu wpisz kod tymczasowy z otrzymanej wiadomości. Następnie wybierz',
+'adminCode'=>'hasło administratora zawierające co najmniej 16 znaków',
+'personalCode'=>'osobisty kod składający się z czterech cyfr',
+'confirmIntro'=>'i wpisz go ponownie, aby potwierdzić.',
+'temporary'=>'Kod tymczasowy',
+'newAdmin'=>'Nowe hasło administratora',
+'newCode'=>'Nowy osobisty kod, cztery cyfry',
+'confirm'=>'Potwierdź hasło lub kod',
+'save'=>'Zapisz i otwórz moją mapę',
+'footer'=>'Twoja osobista mapa. Nie udostępniaj danych logowania. Godziny otwarcia i warunki wstępu mogą się zmienić.',
+'retry'=>'Nie można teraz wykonać tej czynności. Odśwież stronę i spróbuj ponownie.',
+'saveError'=>'Nie udało się zapisać.',
+'csrf'=>'Odśwież stronę i spróbuj ponownie.',
+'rate'=>'Zbyt wiele prób. Spróbuj ponownie za 15 minut.',
+'invalid'=>'Dane logowania są nieprawidłowe.',
+'required'=>'Wymagane jest zalogowanie.',
+'later'=>'Spróbuj ponownie później.',
+'oldMismatch'=>'Kod tymczasowy jest nieprawidłowy. W pierwszym polu wpisz kod z wiadomości, a w drugim wybierz nowy kod.',
+'adminLength'=>'Hasło administratora musi zawierać co najmniej 16 znaków.',
+'fourDigits'=>'Wybierz osobisty kod składający się dokładnie z czterech cyfr.',
+'mismatch'=>'Nowe kody nie są zgodne. Wpisz je ponownie.',
+'different'=>'Wybierz osobisty kod inny niż kod tymczasowy.',
+'changed'=>'Dane dostępu uległy zmianie. Zaloguj się ponownie.',
+'unsupported'=>'Nieobsługiwana czynność.',
+'changeFirst'=>'Zmień kod tymczasowy przed otwarciem mapy.',
+'unavailable'=>'Mapa jest niedostępna.',
 ],
 'cs'=>[
 'brand'=>'Vaše osobní mapa',
