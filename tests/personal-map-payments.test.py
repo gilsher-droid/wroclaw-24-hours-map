@@ -112,9 +112,12 @@ class Payments(unittest.TestCase):
    status,body,_=self.get('?action=pay-quote&token='+self.token)
    self.assertEqual(status,200);self.assertIn(('lang="'+lang+'"').encode(),body)
    self.assertIn(b'id="payment-area"',body);self.assertIn(b'id="paypal-buttons" hidden',body)
+   self.assertEqual(body.count(('href="https://wroc-love.com/?lang='+lang+'"').encode()),2)
    self.assertNotIn(self.cfg['client_secret'].encode(),body)
    self.assertNotIn(self.cfg['client_id'].encode(),body)
   self.assertFalse(any(call[1]=='/v2/checkout/orders' for call in json.loads((self.root/'provider.json').read_text())['calls']))
+  missing=self.get('?action=pay-quote')[1]
+  self.assertEqual(missing.count(b'href="https://wroc-love.com/?lang=en"'),2)
   owner=self.get('?action=pay-owner')[1]
   self.assertIn(b'Receiving merchant:',owner);self.assertIn(b'MERCHANT12345',owner)
   self.assertNotIn(self.cfg['client_secret'].encode(),owner);self.assertNotIn(self.cfg['client_id'].encode(),owner)
