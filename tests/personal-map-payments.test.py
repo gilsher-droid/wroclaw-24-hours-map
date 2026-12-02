@@ -105,6 +105,20 @@ class Payments(unittest.TestCase):
   for path,content in before.items():self.assertEqual(pathlib.Path(path).read_bytes(),content)
   self.assertEqual((self.private/'payments/quotes'/f'{self.q["id"]}.json').read_bytes(),quote_bytes);self.assertEqual((self.root/'provider.json').read_bytes(),calls)
 
+ def test_visible_paypal_section_is_localized_and_does_not_create_order(self):
+  self.quote()
+  for lang in ['he','en','pl','de','cs']:
+   q=self.qread();q['language']=lang;(self.private/'payments/quotes'/f'{self.q["id"]}.json').write_text(json.dumps(q))
+   status,body,_=self.get('?action=pay-quote&token='+self.token)
+   self.assertEqual(status,200);self.assertIn(('lang="'+lang+'"').encode(),body)
+   self.assertIn(b'id="payment-area"',body);self.assertIn(b'id="paypal-buttons" hidden',body)
+   self.assertNotIn(self.cfg['client_secret'].encode(),body)
+   self.assertNotIn(self.cfg['client_id'].encode(),body)
+  self.assertFalse(any(call[1]=='/v2/checkout/orders' for call in json.loads((self.root/'provider.json').read_text())['calls']))
+  owner=self.get('?action=pay-owner')[1]
+  self.assertIn(b'Receiving merchant:',owner);self.assertIn(b'MERCHANT12345',owner)
+  self.assertNotIn(self.cfg['client_secret'].encode(),owner);self.assertNotIn(self.cfg['client_id'].encode(),owner)
+
  def test_retention_owner_recorded_delivery_requires_csrf_receipt_and_cannot_restart_clock(self):
   self.retention_quote()
   args={'id':self.q['id'],'sentAt':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'receipt':'synthetic-message-123','deliveryConfirmed':'1'}

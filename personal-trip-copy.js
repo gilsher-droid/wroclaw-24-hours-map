@@ -1,5 +1,6 @@
 window.WROC_PERSONAL_COPY = {
   "he": {
+    "paymentLink": "תשלום למפה אישית",
     "skip": "לתוכן העמוד",
     "maps": "המפות המוכנות שלנו",
     "start": "נתכנן את הטיול שלכם",
@@ -29,7 +30,7 @@ window.WROC_PERSONAL_COPY = {
     "process1": "מספרים מה מחפשים",
     "process1text": "תאריכים, תחומי עניין, קצב ומה חשוב שלא נפספס.",
     "process2": "מסכמים הצעה",
-    "process2text": "מקבלים הצעה עם סכום כולל במטבע שסוכם, היקף ומועד מסירה. מאשרים ומשלמים לפני תחילת ההכנה.",
+    "process2text": "מקבלים הצעה עם סכום כולל במטבע שסוכם, היקף ומועד מסירה, וקישור פרטי לתשלום בפייפאל. מאשרים את ההצעה ומשלמים לפני תחילת ההכנה.",
     "process3": "מקבלים מסלול ומפה",
     "process3text": "תוכנית אישית וסבב התאמות אחד, בהתאם להצעה שאושרה.",
     "scopeNote": "השירות הוא תכנון טיול עצמאי. רכישת כרטיסים, הזמנות, תחבורה וליווי בשטח אינם כלולים אלא אם סוכמו במפורש.",
@@ -112,6 +113,7 @@ window.WROC_PERSONAL_COPY = {
     "pricingChanged": "המחיר עודכן. רעננו את העמוד ובדקו את הסכום לפני שליחת הבקשה."
   },
   "en": {
+    "paymentLink": "Pay for a personal map",
     "skip": "Skip to content",
     "maps": "Our ready-made maps",
     "start": "Plan your trip with us",
@@ -141,7 +143,7 @@ window.WROC_PERSONAL_COPY = {
     "process1": "Tell us what you enjoy",
     "process1text": "Dates, interests, pace and the things you do not want to miss.",
     "process2": "Agree on a proposal",
-    "process2text": "Receive a proposal with a final total in the agreed currency, scope and delivery date. Accept and pay before preparation starts.",
+    "process2text": "Receive a proposal with a final total in the agreed currency, scope, delivery date and a private PayPal payment link. Accept the proposal and pay before preparation starts.",
     "process3": "Receive your itinerary and map",
     "process3text": "A personal plan and one round of adjustments, as set out in your approved proposal.",
     "scopeNote": "This is planning for an independent trip. Tickets, reservations, transport and in-person guiding are included only if explicitly agreed.",
@@ -224,6 +226,7 @@ window.WROC_PERSONAL_COPY = {
     "pricingChanged": "The price has changed. Refresh the page and review the total before submitting."
   },
   "pl": {
+    "paymentLink": "Płatność za osobistą mapę",
     "skip": "Przejdź do treści",
     "maps": "Nasze gotowe mapy",
     "start": "Zaplanuj z nami podróż",
@@ -253,7 +256,7 @@ window.WROC_PERSONAL_COPY = {
     "process1": "Powiedz, co lubisz",
     "process1text": "Terminy, zainteresowania, tempo i miejsca, których nie chcesz ominąć.",
     "process2": "Ustalamy ofertę",
-    "process2text": "Otrzymasz ofertę z łączną ceną w uzgodnionej walucie, zakresem i terminem realizacji. Przygotowanie rozpocznie się po akceptacji i płatności.",
+    "process2text": "Otrzymasz ofertę z łączną ceną w uzgodnionej walucie, zakresem, terminem realizacji i prywatnym linkiem do płatności PayPal. Przygotowanie rozpocznie się po akceptacji i płatności.",
     "process3": "Otrzymujesz trasę i mapę",
     "process3text": "Osobisty plan i jedna runda poprawek zgodnie z zaakceptowaną ofertą.",
     "scopeNote": "To planowanie samodzielnej podróży. Bilety, rezerwacje, transport i przewodnik na miejscu są uwzględniane tylko po wyraźnym uzgodnieniu.",
@@ -336,6 +339,7 @@ window.WROC_PERSONAL_COPY = {
     "pricingChanged": "Cena uległa zmianie. Odśwież stronę i sprawdź kwotę przed wysłaniem zapytania."
   },
   "de": {
+    "paymentLink": "Persönliche Karte bezahlen",
     "skip": "Zum Inhalt",
     "maps": "Unsere fertigen Karten",
     "start": "Ihre Reise mit uns planen",
@@ -365,7 +369,7 @@ window.WROC_PERSONAL_COPY = {
     "process1": "Erzählen Sie uns von Ihren Wünschen",
     "process1text": "Reisedaten, Interessen, Tempo und Ihre persönlichen Höhepunkte.",
     "process2": "Angebot gemeinsam abstimmen",
-    "process2text": "Ihr erhaltet ein Angebot mit Gesamtpreis in der vereinbarten Währung, Leistungsumfang und Liefertermin. Die Vorbereitung beginnt nach Annahme und Zahlung.",
+    "process2text": "Ihr erhaltet ein Angebot mit Gesamtpreis in der vereinbarten Währung, Leistungsumfang, Liefertermin und privatem PayPal-Zahlungslink. Die Vorbereitung beginnt nach Annahme und Zahlung.",
     "process3": "Route und Karte erhalten",
     "process3text": "Ein persönlicher Plan mit einer Anpassungsrunde gemäß Ihrem bestätigten Angebot.",
     "scopeNote": "Dies ist die Planung einer selbstständigen Reise. Tickets, Reservierungen, Transport und Begleitung vor Ort sind nur bei ausdrücklicher Vereinbarung enthalten.",
@@ -448,6 +452,7 @@ window.WROC_PERSONAL_COPY = {
     "pricingChanged": "Der Preis hat sich geändert. Laden Sie die Seite neu und prüfen Sie den Gesamtbetrag vor dem Absenden."
   },
   "cs": {
+    "paymentLink": "Platba za osobní mapu",
     "skip": "Přejít k obsahu",
     "maps": "Naše hotové mapy",
     "start": "Naplánujte s námi svůj výlet",
@@ -477,7 +482,7 @@ window.WROC_PERSONAL_COPY = {
     "process1": "Řekněte nám, co vás baví",
     "process1text": "Termíny, zájmy, tempo a místa, která nechcete vynechat.",
     "process2": "Dohodneme nabídku",
-    "process2text": "Dostanete nabídku s celkovou cenou v dohodnuté měně, rozsahem a termínem dodání. Příprava začne po přijetí nabídky a platbě.",
+    "process2text": "Dostanete nabídku s celkovou cenou v dohodnuté měně, rozsahem, termínem dodání a soukromým odkazem na platbu PayPal. Příprava začne po přijetí nabídky a platbě.",
     "process3": "Dostanete plán a mapu",
     "process3text": "Osobní plán a jedno kolo úprav podle schválené nabídky.",
     "scopeNote": "Jde o plánování samostatného výletu. Vstupenky, rezervace, doprava a osobní průvodce jsou zahrnuty pouze po výslovné dohodě.",
