@@ -20,7 +20,7 @@ function unpaidRetentionDecision(array $r,?array $q,int $now,array $protectedRef
  foreach(['approval','production','provision','deliveryRelease','paymentWaiver'] as $field)if(array_key_exists($field,$r))return $hold('owner-approved-or-existing-work');
  if(!in_array($r['status']??'', ['pending-owner-approval','awaiting-customer-acceptance','awaiting-payment'],true))return $hold('unknown-or-protected-request-state');
  if(!$q||($r['paymentQuote']??'')!==($q['id']??null)||($q['reference']??'')!==$ref)return $hold('missing-or-mismatched-quote');
- if(!preg_match('/^[a-f0-9]{32}$/D',(string)($q['id']??''))||!preg_match('/^[a-f0-9]{64}$/D',(string)($q['createdBy']??'')))return $hold('quote-integrity-unavailable');
+ if(!is_string($q['id']??null)||!preg_match('/^[a-f0-9]{32}$/D',$q['id'])||!is_string($q['createdBy']??null)||!preg_match('/^[a-f0-9]{64}$/D',$q['createdBy']))return $hold('quote-integrity-unavailable');
  if(unpaidRetentionPaymentHold($q))return $hold('payment-or-review');
  foreach($history as $other)if(($other['reference']??'')===$ref&&unpaidRetentionPaymentHold($other))return $hold('historical-payment-or-review');
  $sent=$q['deliveryReceipt']??null;
@@ -33,18 +33,34 @@ function unpaidRetentionDecision(array $r,?array $q,int $now,array $protectedRef
  if(!is_int($q['expiresAt']??null)||$q['expiresAt']>=$now)return $hold('proposal-still-valid');
  return ['eligible'=>true,'reason'=>'expired-unpaid-no-payment-attempt','deadline'=>$deadline];
 }
+function unpaidRetentionFiles(string $dir): array {
+ if(!is_dir($dir)||!is_readable($dir))throw new RuntimeException('Protection storage unavailable');
+ $files=glob($dir.'/*.json');if($files===false)throw new RuntimeException('Protection storage unavailable');return $files;
+}
 function unpaidRetentionContext(string $private): array {
  $refs=[];$queue=approvalDir($private);
- foreach([$queue.'/approval-policy.json'=>'legacyBindings',$private.'/payments/policy.json'=>'preservedRequests'] as $path=>$field){
-  $p=approvalRead($path);if(!$p||!is_array($p[$field]??null))throw new RuntimeException('Protection policy unavailable');
-  foreach($p[$field] as $ref)if(is_string($ref))$refs[]=$ref;else throw new RuntimeException('Invalid protection policy');
+ $validRef=static fn(mixed $ref):bool=>is_string($ref)&&preg_match('/^WL-[A-Z0-9]{12}$/D',$ref)===1;
+ $legacy=approvalRead($queue.'/approval-policy.json');$baseline=approvalRead($private.'/payments/policy.json');
+ if(!$legacy||!is_array($legacy['legacyBindings']??null)||!$baseline||!is_array($baseline['preservedRequests']??null)||!array_is_list($baseline['preservedRequests']))throw new RuntimeException('Protection policy unavailable');
+ foreach($legacy['legacyBindings'] as $customer=>$ref){
+  if(!preg_match('/^[a-f0-9]{64}$/D',(string)$customer)||!$validRef($ref))throw new RuntimeException('Invalid legacy binding');$refs[]=$ref;
  }
- foreach(['users','routes'] as $dir)if(!is_dir($private.'/'.$dir)||!is_readable($private.'/'.$dir))throw new RuntimeException('Map protection unavailable');
- foreach(glob($private.'/routes/*.json')?:[] as $path)$refs[]=basename($path,'.json');
- foreach(glob($private.'/users/*.json')?:[] as $path){$u=approvalRead($path);if(!$u)throw new RuntimeException('Map binding unavailable');if(is_string($u['route']??null))$refs[]=$u['route'];}
+ foreach($baseline['preservedRequests'] as $ref){if(!$validRef($ref))throw new RuntimeException('Invalid preserved request');$refs[]=$ref;}
+ foreach(unpaidRetentionFiles($private.'/routes') as $path){$ref=basename($path,'.json');if(!$validRef($ref))throw new RuntimeException('Invalid existing route identity');$refs[]=$ref;}
+ foreach(unpaidRetentionFiles($private.'/users') as $path){
+  $u=approvalRead($path);if(!$u||!preg_match('/^[a-f0-9]{64}$/D',basename($path,'.json')))throw new RuntimeException('Map binding unavailable');
+  // A real owner-admin has no customer route. Other missing/invalid bindings are uncertain.
+  if(($u['role']??'')==='owner-admin'&&(!array_key_exists('route',$u)||$u['route']===null))continue;
+  if(!$validRef($u['route']??null))throw new RuntimeException('Invalid customer route binding');$refs[]=$u['route'];
+ }
  $history=[];
- if(!is_dir($private.'/payments/quotes'))throw new RuntimeException('Quote history unavailable');
- foreach(glob($private.'/payments/quotes/*.json')?:[] as $path){$q=approvalRead($path);if(!$q||!is_string($q['id']??null)||!is_string($q['reference']??null))throw new RuntimeException('Quote history unavailable');$history[]=$q;}
+ foreach(unpaidRetentionFiles($private.'/payments/quotes') as $path){
+  $q=approvalRead($path);$id=basename($path,'.json');
+  if(!$q||!preg_match('/^[a-f0-9]{32}$/D',$id)||($q['id']??null)!==$id||!$validRef($q['reference']??null)
+     ||!is_string($q['createdBy']??null)||!preg_match('/^[a-f0-9]{64}$/D',$q['createdBy'])
+     ||!in_array($q['state']??null,['offered','accepted','payment-created','payment-pending','paid','needs-review','void'],true))throw new RuntimeException('Quote history integrity unavailable');
+  $history[]=$q;
+ }
  return ['protectedRefs'=>array_values(array_unique($refs)),'history'=>$history];
 }
 function unpaidRetentionRecordDelivery(string $private,string $actor,string $id,string $sentAt,string $receipt): array {
@@ -76,7 +92,8 @@ function unpaidRetentionRun(string $private,bool $apply=false,?int $now=null): a
    if(is_link($path))throw new RuntimeException('Unexpected queue link');
    $r=approvalRead($path);$counts['scanned']++;
    if(!$r){$counts['protected']++;continue;}
-   $decision=unpaidRetentionDecision($r,$quotes[$r['paymentQuote']??'']??null,$now,$ctx['protectedRefs'],$ctx['history']);
+   $quoteId=$r['paymentQuote']??null;
+   $decision=unpaidRetentionDecision($r,is_string($quoteId)?($quotes[$quoteId]??null):null,$now,$ctx['protectedRefs'],$ctx['history']);
    if(!$decision['eligible']){$counts['protected']++;continue;}$counts['eligible']++;if(!$apply)continue;
    $archive=approvalDir($private).'/unpaid-archive';if(!is_dir($archive)&&!mkdir($archive,0700))throw new RuntimeException('Archive unavailable');
    if(is_link($archive)||!chmod($archive,0700))throw new RuntimeException('Archive unavailable');

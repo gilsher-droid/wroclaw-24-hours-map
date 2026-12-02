@@ -35,7 +35,7 @@ try{
  foreach($protected as $path=>$bytes)verify(file_get_contents($path)===$bytes,'map/account/quote byte-for-byte unchanged');
  // Orphaned existing maps and legacy bindings still protect request metadata.
  foreach(['route','user','legacy','preserved','approval','corrupt-policy','corrupt-user','corrupt-quote'] as $mode){
-  approvalSave($queue.'/requests/synthetic.json',$r);approvalSave($queue.'/approval-policy.json',['legacyBindings'=>$mode==='legacy'?['owner'=>$ref]:[]]);approvalSave($private.'/payments/policy.json',['preservedRequests'=>$mode==='preserved'?[$ref]:[]]);
+  approvalSave($queue.'/requests/synthetic.json',$r);approvalSave($queue.'/approval-policy.json',['legacyBindings'=>$mode==='legacy'?[str_repeat('a',64)=>$ref]:[]]);approvalSave($private.'/payments/policy.json',['preservedRequests'=>$mode==='preserved'?[$ref]:[]]);
   if($mode==='route')file_put_contents($private.'/routes/'.$ref.'.json','{}');
   if($mode==='user')approvalSave($private.'/users/'.str_repeat('0',64).'.json',['route'=>$ref]);
   if($mode==='approval'){$copy=$r;$copy['approval']=['decision'=>'approved'];approvalSave($queue.'/requests/synthetic.json',$copy);}
@@ -44,6 +44,24 @@ try{
   verify((approvalRead($queue.'/requests/synthetic.json')['status']??'')!=='archived-unpaid','protected request remains active');
   if($bad)unlink($bad);if($mode==='route')unlink($private.'/routes/'.$ref.'.json');if($mode==='user')unlink($private.'/users/'.str_repeat('0',64).'.json');
  }
+ // Valid JSON with corrupt relationships must abort both preview and apply before writes.
+ $validUser=$private.'/users/'.str_repeat('3',64).'.json';$extraQuote=$private.'/payments/quotes/'.str_repeat('4',32).'.json';
+ foreach(['paid-empty-ref','bad-baseline-ref','bad-legacy-ref','bad-customer-route','missing-customer-route','mismatched-quote-file','bad-quote-id','bad-quote-creator'] as $case){
+  approvalSave($queue.'/requests/synthetic.json',$r);approvalSave($queue.'/approval-policy.json',['legacyBindings'=>[]]);approvalSave($private.'/payments/policy.json',['preservedRequests'=>[]]);
+  $badPath=null;
+  if($case==='paid-empty-ref'){$v=$q;$v['id']=str_repeat('4',32);$v['state']='paid';$v['reference']='';approvalSave($extraQuote,$v);$badPath=$extraQuote;}
+  if($case==='bad-baseline-ref')approvalSave($private.'/payments/policy.json',['preservedRequests'=>['not-a-reference']]);
+  if($case==='bad-legacy-ref')approvalSave($queue.'/approval-policy.json',['legacyBindings'=>[str_repeat('a',64)=>'']]);
+  if(in_array($case,['bad-customer-route','missing-customer-route'],true)){approvalSave($validUser,$case==='bad-customer-route'?['route'=>['corrupt']]:['role'=>'customer']);$badPath=$validUser;}
+  if(in_array($case,['mismatched-quote-file','bad-quote-id','bad-quote-creator'],true)){$v=$q;$v['id']=$case==='bad-quote-id'?'bad':($case==='mismatched-quote-file'?str_repeat('5',32):str_repeat('4',32));if($case==='bad-quote-creator')$v['createdBy']='';approvalSave($extraQuote,$v);$badPath=$extraQuote;}
+  $before=file_get_contents($queue.'/requests/synthetic.json');
+  foreach([false,true] as $apply){$refused=false;try{unpaidRetentionRun($private,$apply,$now);}catch(RuntimeException $e){$refused=true;}verify($refused,'malformed relationship refuses entire pass');verify(file_get_contents($queue.'/requests/synthetic.json')===$before,'refusal changes no request');}
+  if($badPath)unlink($badPath);
+ }
+ // Owner administrator accounts without routes are intentionally valid protection records.
+ approvalSave($queue.'/approval-policy.json',['legacyBindings'=>[]]);approvalSave($private.'/payments/policy.json',['preservedRequests'=>[]]);
+ $admin=$private.'/users/'.str_repeat('6',64).'.json';approvalSave($admin,['role'=>'owner-admin','route'=>null]);verify(unpaidRetentionRun($private,false,$now)['eligible']===1,'route-less owner admin allowed');
+ approvalSave($admin,['role'=>'owner-admin']);verify(unpaidRetentionRun($private,false,$now)['eligible']===1,'owner admin route omitted allowed');
  echo "$checks retention checks passed; synthetic only, no provider calls\n";
 }finally{
  $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);foreach($it as $p){if($p->isDir())rmdir($p->getPathname());else unlink($p->getPathname());}rmdir($base);
