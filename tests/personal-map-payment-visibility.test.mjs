@@ -22,6 +22,9 @@ for(const lang of ['he','en','pl','de','cs'])test('private link gateway: '+lang,
  assert.equal(p.elements.get('#entry-status').textContent,p.copy.error);assert.equal(p.elements.get('[data-request]').href,'/personal-trip.html?lang='+lang+'#request');
  if(lang!=='he')for(const e of p.localized)assert.doesNotMatch(e.textContent,/[א-ת]/);
 });
+test('unknown and prototype language keys use the English fallback',()=>{
+ for(const lang of ['unknown','constructor','__proto__','toString']){const p=portal(lang);assert.equal(p.document.documentElement.lang,'en');assert.equal(p.elements.get('[data-request]').href,'/personal-trip.html?lang=en#request');assert.equal(p.localized[0].textContent,'Pay for your personal map');}
+});
 test('gateway cannot store or transmit private link on the public origin',()=>{
  const html=read('personal-map-payment.html'),script=read('personal-map-payment.js');
  assert.match(html,/connect-src 'none'; form-action 'none'/);assert.match(html,/name="referrer" content="no-referrer"/);

@@ -2,7 +2,7 @@
  'use strict';
  const copies=window.WROC_PAYMENT_ENTRY_COPY;
  const selected=new URLSearchParams(location.search).get('lang');
- const language=copies[selected]?selected:'en', copy=copies[language];
+ const language=['he','en','pl','de','cs'].includes(selected)?selected:'en', copy=copies[language];
  document.documentElement.lang=language;document.documentElement.dir=language==='he'?'rtl':'ltr';document.title=copy.title+' | WROC-LOVE';
  document.querySelectorAll('[data-copy]').forEach(el=>{el.textContent=copy[el.dataset.copy];});
  document.querySelectorAll('[data-home]').forEach(el=>{el.href='/?lang='+language;});
