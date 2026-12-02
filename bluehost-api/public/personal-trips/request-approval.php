@@ -48,7 +48,7 @@ function approvalDecide(string $private,string $ref,string $actor,string $decisi
  if(!preg_match('/^[a-f0-9]{64}$/D',$actor)||!in_array($decision,['approved','rejected'],true)||!in_array($method,['owner-dashboard','direct-owner-instruction'],true))throw new InvalidArgumentException('Invalid decision');
  if($method==='direct-owner-instruction'&&(!preg_match('/^[A-Za-z0-9._:\\/-]{8,240}$/D',$evidence)||$decision!=='approved'))throw new InvalidArgumentException('Record the specific owner instruction reference');
  return approvalLocked($private,function()use($private,$ref,$actor,$decision,$method,$evidence,$withoutPayment,$reason){
-  $found=approvalFind($private,$ref);if(!$found)throw new InvalidArgumentException('Request not found');$r=$found['record'];
+  $found=approvalFind($private,$ref);if(!$found)throw new InvalidArgumentException('Request not found');$r=$found['record'];if(($r['status']??'')==='archived-unpaid')throw new InvalidArgumentException('This request has expired and was removed from the active queue.');
   if(isset($r['approval'])){
    if(($r['approval']['decision']??'')!==$decision)throw new InvalidArgumentException('This request already has a decision.');
    if(!$withoutPayment||mapPayWaived($r))return $r;

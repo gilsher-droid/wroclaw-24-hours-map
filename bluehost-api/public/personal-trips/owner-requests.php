@@ -66,7 +66,7 @@ function approvalDispatch(string $private,string $actor,?array $user,string $act
  }catch(InvalidArgumentException $e){jsonReply(['error'=>$e->getMessage()],409);}catch(Throwable $e){error_log('wroc-request-approval: storage operation failed');jsonReply(['error'=>'Could not save. No production or delivery is authorized by this failure.'],503);}
 }
 function approvalPage(string $private): never {
- $rows=[];foreach(glob(approvalDir($private).'/requests/*.json')?:[] as $p){$r=approvalRead($p);if($r)$rows[]=$r;}
+ $rows=[];foreach(glob(approvalDir($private).'/requests/*.json')?:[] as $p){$r=approvalRead($p);if($r&&($r['status']??'')!=='archived-unpaid')$rows[]=$r;}
  usort($rows,fn($a,$b)=>strcmp($b['createdAt']??'',$a['createdAt']??''));
  $policy=approvalRead(approvalDir($private).'/approval-policy.json');
  header('Content-Type: text/html; charset=utf-8');

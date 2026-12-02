@@ -6,6 +6,7 @@ on:
       - 'personal-trip*'
       - 'checkout*'
       - 'tests/personal-map-payments.test.py'
+      - 'tests/unpaid-request-retention.test.php'
       - 'tests/personal-trip-access-retirement.test.py'
       - '.github/workflows/personal-map-payments-validation.yml'
 permissions:
@@ -23,6 +24,7 @@ jobs:
           php -l bluehost-api/public/personal-trips/payments.php
           php -l bluehost-api/public/personal-trips/payment-dispatch.php
           php -l bluehost-api/public/personal-trips/payment-page.php
+          php tests/unpaid-request-retention.test.php
           python3 tests/personal-map-payments.test.py
           python3 tests/personal-trip-approval.test.py
           python3 tests/personal-trip-owner-admin.test.py
