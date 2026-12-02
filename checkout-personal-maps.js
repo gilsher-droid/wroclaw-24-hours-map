@@ -8,5 +8,6 @@
   document.querySelector('.eyebrow').textContent = copy[0];
   document.querySelector('h1').textContent = copy[1];
   document.querySelector('.checkout-card > p').textContent = copy[2];
+  const payment = document.querySelector('.personal-map-payment'); payment.textContent = {"he": "תשלום למפה אישית", "en": "Pay for a personal map", "pl": "Płatność za osobistą mapę", "de": "Persönliche Karte bezahlen", "cs": "Platba za osobní mapu"}[language]; payment.href = `/personal-map-payment.html?lang=${language}`;
   const link = document.querySelector('.personal-map-request'); link.textContent = copy[3]; link.href = `/personal-trip.html?lang=${language}`;
 })();

@@ -29,15 +29,15 @@
     document.querySelector('#accept').checked = accepted;
     document.querySelector('#accept').disabled = accepted || paid;
     form.querySelector('button').hidden = accepted || paid;
-    document.querySelector('#paypal-buttons').hidden = paid || current.expired || current.state === 'needs-review';
+    document.querySelector('#paypal-buttons').hidden = !accepted || paid || current.expired || ['needs-review','payment-pending'].includes(current.state);
     if (paid) { show(text.paid); return; }
+    if (current.state === 'needs-review') { show(text.review); return; }
     if (current.expired) { show(text.expired); return; }
-    if (current.state === 'needs-review') { show(text.pending); return; }
-    if (!accepted) return;
+    if (!accepted) { show(text.before); return; }
     show(current.state === 'payment-pending' ? text.pending : text.accepted);
     if (current.state === 'payment-pending') return;
     if (renderedCurrency === current.currency || loadingPayment) return;
-    loadingPayment = true;
+    loadingPayment = true; show(text.loading);
     const script = document.createElement('script');
     const sdk = new URL('https://www.paypal.com/sdk/js');
     sdk.searchParams.set('client-id', current.clientId);
@@ -55,7 +55,7 @@
       onCancel: () => show(text.cancelled),
       onError: () => show(text.error)
     }).render('#paypal-buttons');
-    renderedCurrency = current.currency; loadingPayment = false;
+    renderedCurrency = current.currency; loadingPayment = false; show(text.accepted);
   }
   form.addEventListener('submit', async event => {
     event.preventDefault();

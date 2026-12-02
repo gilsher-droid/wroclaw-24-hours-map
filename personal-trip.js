@@ -106,6 +106,7 @@
       if (el.dataset.lang === 'he') el.textContent = language === 'he' ? 'עברית' : 'Hebrew';
     });
     document.querySelectorAll('[data-home]').forEach(el => { el.href = `/?lang=${language}`; });
+    document.querySelectorAll('[data-payment]').forEach(el => { el.href = `/personal-map-payment.html?lang=${language}`; });
     document.querySelectorAll('[data-maps]').forEach(el => { el.href = `/?lang=${language}#products`; });
     document.querySelectorAll('[data-privacy]').forEach(el => { el.href = `/privacy.html?lang=${language}`; });
     const target = document.querySelector('#interests'); target.replaceChildren();
