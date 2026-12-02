@@ -69,6 +69,7 @@ class Approval(unittest.TestCase):
   import uuid
   public=self.private.parent/'public/trip-requests';public.mkdir(exist_ok=True)
   shutil.copy(m.module.ROOT/'bluehost-api/public/trip-requests/index.php',public/'index.php')
+  shutil.copy(m.module.ROOT/'bluehost-api/public/trip-requests/pricing.php',public/'pricing.php')
   (self.queue/'config.php').write_text("<?php return ['recipients'=>['owner@example.invalid','other@example.invalid'],'rateSalt'=>'synthetic-only'];")
   request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':'en','consent':True,'website':'','arrival':'2027-01-01','departure':'2027-01-02','days':2,'adults':2,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[],'approved':True,'source':'owner-approved'}
   url=self.base.replace('/personal-trips/','/trip-requests/')
@@ -88,6 +89,7 @@ class Approval(unittest.TestCase):
   import uuid
   public=self.private.parent/'public/trip-requests';public.mkdir(exist_ok=True)
   shutil.copy(m.module.ROOT/'bluehost-api/public/trip-requests/index.php',public/'index.php')
+  shutil.copy(m.module.ROOT/'bluehost-api/public/trip-requests/pricing.php',public/'pricing.php')
   (self.queue/'config.php').write_text("<?php return ['recipients'=>['owner@example.invalid','other@example.invalid'],'rateSalt'=>'synthetic-only'];")
   url=self.base.replace('/personal-trips/','/trip-requests/')
   request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':'en','consent':True,'website':'','arrival':'2027-01-01','departure':'2027-01-10','days':10,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[]}
@@ -138,6 +140,7 @@ class Approval(unittest.TestCase):
   source=source.replace('mail($recipient,','syntheticDateMail($recipient,')
   source=source.replace("declare(strict_types=1);","declare(strict_types=1); function syntheticDateMail(...$args): bool { return true; }",1)
   (public/'index.php').write_text(source)
+  shutil.copy(m.module.ROOT/'bluehost-api/public/trip-requests/pricing.php',public/'pricing.php')
   (self.queue/'config.php').write_text("<?php return ['recipients'=>['owner@example.invalid','other@example.invalid'],'rateSalt'=>'synthetic-only'];")
   return self.base.replace('/personal-trips/','/trip-requests/')
  def submit_dates(self,url,request):
@@ -172,4 +175,28 @@ class Approval(unittest.TestCase):
    self.assertEqual(saved['status'],'pending-owner-approval');self.assertTrue(saved['approvalRequired'])
    status,repeated=self.submit_dates(url,request);self.assertEqual(status,200);self.assertEqual(repeated['reference'],body['reference'])
    request['departure']='2028-03-02';self.assertEqual(self.submit_dates(url,request)[0],409)
+ def test_public_prices_are_server_calculated_for_each_language(self):
+  import uuid
+  url=self.dates_endpoint()
+  for language,currency,daily in [('he','ILS',50),('en','GBP',12),('de','EUR',15),('pl','PLN',63),('cs','CZK',344)]:
+   with self.subTest(language=language):
+    (self.queue/'rate.json').unlink(missing_ok=True)
+    request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':language,'consent':True,'website':'','arrival':'2028-02-28','departure':'2028-03-01','days':3,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[],'currency':currency,'pricingVersion':'2026-12-02-50ils-v1','price':1,'pricing':{'total':1}}
+    status,body=self.submit_dates(url,request);self.assertEqual(status,201)
+    saved=json.loads((self.queue/'requests'/(request['requestId']+'.json')).read_text())
+    self.assertEqual(saved['details']['currency'],currency)
+    self.assertEqual(saved['details']['pricing']['dailyAmount'],daily)
+    self.assertEqual(saved['details']['pricing']['total'],daily*3)
+    self.assertEqual(saved['details']['pricing']['days'],3)
+    self.assertNotIn('paymentQuote',saved);self.assertEqual(saved['status'],'pending-owner-approval')
+ def test_public_price_version_or_currency_mismatch_is_rejected_before_write(self):
+  import uuid
+  url=self.dates_endpoint()
+  request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':'en','consent':True,'website':'','arrival':'2028-02-28','departure':'2028-03-01','days':3,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[],'currency':'GBP','pricingVersion':'2026-12-02-50ils-v1'}
+  for field,bad in [('currency','ILS'),('currency','USD'),('pricingVersion','old')]:
+   with self.subTest(field=field,bad=bad):
+    changed={**request,field:bad};before=list((self.queue/'requests').glob('*.json'))
+    status,body=self.submit_dates(url,changed);self.assertEqual(status,409);self.assertEqual(body['code'],'pricingChanged')
+    self.assertEqual(list((self.queue/'requests').glob('*.json')),before)
+    self.assertFalse((self.queue/'rate.json').exists())
 if __name__=='__main__':unittest.main()

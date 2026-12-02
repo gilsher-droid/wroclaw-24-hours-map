@@ -13,3 +13,5 @@ h1{white-space:pre-line}
 .wroc-photo-pin>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:10px 10px 14px 14px}
 .wroc-photo-pin-number{position:absolute;bottom:1px;right:1px;background:white;color:var(--navy);width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 Arial,sans-serif;box-shadow:0 1px 3px #0005}
 .wroc-photo-marker:focus-visible .wroc-photo-pin{outline:3px solid var(--gold);outline-offset:3px}
+
+.planning-price{border:1px solid var(--line);border-radius:12px;background:var(--blue);padding:20px;margin:24px 0}.planning-price h3{margin-bottom:12px}.planning-price p:not(.fine){display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:8px}.planning-price strong{color:var(--navy);white-space:nowrap}.planning-price .fine{margin-bottom:0}

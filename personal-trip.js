@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const copies = window.WROC_PERSONAL_COPY;
+  const pricing = window.WROC_PERSONAL_PRICING;
   const query = new URLSearchParams(location.search);
   let language = copies[query.get('lang')] ? query.get('lang') : 'he';
   let step = 0, demo = 'oldtown', map, layer, busy = false;
@@ -13,6 +14,14 @@
   const text = key => copies[language][key];
   const node = (tag, value, className) => { const el = document.createElement(tag); if (value != null) el.textContent = value; if (className) el.className = className; return el; };
 
+  const money = (amount, currency) => new Intl.NumberFormat({he:'he-IL',en:'en-GB',de:'de-DE',pl:'pl-PL',cs:'cs-CZ'}[language], { style:'currency', currency, minimumFractionDigits:0, maximumFractionDigits:0 }).format(amount);
+  function renderPricing() {
+    const rate = pricing.daily[language];
+    const price = pricing.quote(language, Number(form.elements.days.value));
+    form.elements.currency.value = rate.currency;
+    document.querySelector('#daily-price').textContent = money(rate.amount, rate.currency);
+    document.querySelector('#planning-total').textContent = price ? money(price.total, price.currency) : text('daysLimit');
+  }
   function selectedInterests() { return [...form.querySelectorAll('[name="interests"]:checked')].map(el => el.value); }
   function summary() {
     const values = Object.fromEntries(new FormData(form));
@@ -24,7 +33,7 @@
       [text('preferences'), selectedInterests().map(text).join(', ') || text('allInterests')],
       [text('pace'), selectedLabel('pace')], [text('budget'), selectedLabel('budget')],
       [text('food'), values.preferences || text('allInterests')], [text('name'), values.name],
-      [text('email'), values.email], [text('currency'), values.currency || text('currencyNone')], [text('notes'), values.notes || text('allInterests')]
+      [text('email'), values.email], [text('currency'), values.currency], [text('planningTotal'), money(pricing.quote(language, Number(values.days)).total, values.currency)], [text('notes'), values.notes || text('allInterests')]
     ];
   }
   function renderReview() {
@@ -101,7 +110,7 @@
     document.querySelectorAll('[data-privacy]').forEach(el => { el.href = `/privacy.html?lang=${language}`; });
     const target = document.querySelector('#interests'); target.replaceChildren();
     for (const interest of interests) { const label = node('label'); const input = node('input'); input.type = 'checkbox'; input.name = 'interests'; input.value = interest; input.checked = checked.includes(interest); label.append(input, node('span', text(interest))); target.append(label); }
-    updateDateValidity();
+    updateDateValidity(); renderPricing();
     if (step === 3) renderReview(); renderDemo();
     const url = new URL(location.href); url.searchParams.set('lang', language); history.replaceState({}, '', url);
     document.querySelector('meta[name="description"]').content = text('lead');
@@ -116,6 +125,7 @@
   document.querySelector('#next').addEventListener('click', () => { if (validStep(step)) showStep(Math.min(step + 1, 3)); });
   document.querySelector('#previous').addEventListener('click', () => showStep(Math.max(0, step - 1)));
   form.elements.arrival.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  form.elements.days.addEventListener('input', renderPricing);
   form.elements.arrival.addEventListener('input', updateDateValidity);
   form.elements.departure.addEventListener('input', updateDateValidity);
   updateDateValidity();
@@ -124,12 +134,12 @@
     if (step !== 3) { if (validStep(step)) showStep(step + 1); return; }
     for (let i = 0; i < 3; i++) if (!validStep(i)) return;
     const values = Object.fromEntries(new FormData(form));
-    const payload = { ...values, interests: selectedInterests(), consent: form.elements.consent.checked, language, requestId, version: 1 };
+    const payload = { ...values, interests: selectedInterests(), consent: form.elements.consent.checked, language, requestId, pricingVersion: pricing.version, version: 1 };
     busy = true; document.querySelector('#send').disabled = true; document.querySelector('#previous').disabled = true; status.textContent = text('busy');
     try {
       const response = await fetch('https://api.wroc-love.com/trip-requests/index.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), credentials: 'omit', signal: AbortSignal.timeout(20000) });
       let result; try { result = await response.json(); } catch { throw new Error('error'); }
-      if (!response.ok || result.accepted !== true || !/^WL-[A-F0-9]{12}$/.test(result.reference || '')) throw new Error(['daysLimit', 'datesRequired', 'datesOrder'].includes(result.code) ? result.code : response.status === 429 ? 'rateLimit' : response.status === 503 ? 'serverUnavailable' : 'error');
+      if (!response.ok || result.accepted !== true || !/^WL-[A-F0-9]{12}$/.test(result.reference || '')) throw new Error(['daysLimit', 'datesRequired', 'datesOrder', 'pricingChanged'].includes(result.code) ? result.code : response.status === 429 ? 'rateLimit' : response.status === 503 ? 'serverUnavailable' : 'error');
       window.WROC_ANALYTICS?.track('personal_map_request',{source_surface:'personal_trip'});
       form.hidden = true; const success = document.querySelector('#success'); success.hidden = false;
       document.querySelector('#request-reference').textContent = result.reference; success.focus();

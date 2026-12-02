@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/pricing.php';
 
 // Recipients and the queue live outside the public document root.
 ini_set('display_errors', '0');
@@ -25,7 +26,7 @@ if (!is_file($configPath)) reply(['accepted'=>false,'code'=>'unavailable'],503);
 $config = require $configPath;
 if (!is_array($config) || empty($config['recipients']) || count($config['recipients']) !== 2 || empty($config['rateSalt'])) reply(['accepted'=>false,'code'=>'unavailable'],503);
 foreach($config['recipients'] as $recipient) if(!is_string($recipient)||!filter_var($recipient,FILTER_VALIDATE_EMAIL)||strpbrk($recipient,"\r\n")!==false)reply(['accepted'=>false,'code'=>'unavailable'],503);
-if ($method === 'GET') reply(['ready'=>true,'version'=>2,'approvalGate'=>'owner-required','maxTravelDays'=>10,'requiredDates'=>['arrival','departure']]);
+if ($method === 'GET') reply(['ready'=>true,'version'=>2,'approvalGate'=>'owner-required','maxTravelDays'=>10,'requiredDates'=>['arrival','departure'],'pricingVersion'=>TRIP_REQUEST_PRICING_VERSION]);
 if ($method !== 'POST') reply(['accepted'=>false],405);
 if (!in_array($origin, $allowed, true)) reply(['accepted'=>false],403);
 if (strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])) !== 'application/json') reply(['accepted'=>false],415);
@@ -61,11 +62,13 @@ foreach($interests as $interest)if(!is_string($interest)||!in_array($interest,['
 $transport=value($input,'transport',10);$pace=value($input,'pace',10);$budget=value($input,'budget',10);
 if (!in_array($transport,['walk','car','mixed'],true) || !in_array($pace,['relaxed','balanced','full'],true) || !in_array($budget,['flexible','economy','mid','high'],true)) reply(['accepted'=>false],422);
 $currency=value($input,'currency',3);
-if($currency!==''&&!in_array($currency,['ILS','EUR','USD','GBP','PLN','CZK','AUD','CAD','CHF','DKK','HKD','HUF','JPY','MXN','NOK','NZD','PHP','SEK','SGD','THB','TWD'],true))reply(['accepted'=>false],422);
+
 $days=filter_var($input['days']??null,FILTER_VALIDATE_INT);
 if($days!==false&&$days!==null&&$days>10)reply(['accepted'=>false,'code'=>'daysLimit','maxTravelDays'=>10],422);
-$details=['name'=>$name,'email'=>$email,'language'=>$language,'arrival'=>$arrival,'departure'=>$departure,'days'=>number($input,'days',1,10),'adults'=>number($input,'adults',1,20),'children'=>number($input,'children',0,20),'base'=>value($input,'base',400),'transport'=>$transport,'pace'=>$pace,'budget'=>$budget,'interests'=>array_values(array_unique($interests)),'preferences'=>value($input,'preferences',4800),'notes'=>value($input,'notes',6400),'consent'=>true,'consentVersion'=>'2026-10-17'];
-if($currency!=='')$details['currency']=$currency;
+$planningDays=number($input,'days',1,10);$price=tripRequestPrice($language,$planningDays);
+if(($currency!==''&&$currency!==$price['currency'])||(isset($input['pricingVersion'])&&$input['pricingVersion']!==TRIP_REQUEST_PRICING_VERSION))reply(['accepted'=>false,'code'=>'pricingChanged'],409);
+$details=['name'=>$name,'email'=>$email,'language'=>$language,'arrival'=>$arrival,'departure'=>$departure,'days'=>$planningDays,'adults'=>number($input,'adults',1,20),'children'=>number($input,'children',0,20),'base'=>value($input,'base',400),'transport'=>$transport,'pace'=>$pace,'budget'=>$budget,'interests'=>array_values(array_unique($interests)),'preferences'=>value($input,'preferences',4800),'notes'=>value($input,'notes',6400),'consent'=>true,'consentVersion'=>'2026-10-17'];
+$details['currency']=$price['currency'];$details['pricing']=$price;
 try {
     umask(0077);
     $queue=$private.'/requests';if (!is_dir($queue) && !mkdir($queue,0700,true)) throw new RuntimeException('queue');
