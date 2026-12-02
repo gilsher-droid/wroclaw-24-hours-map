@@ -17,7 +17,7 @@ class LoginLanguage(unittest.TestCase):
  def token(self,page):return re.search(b'name="csrf(?:-token)?" (?:content|value)="([^"]+)"',page)[1].decode()
  def test_czech_login_title_labels_direction_and_form_language(self):
   status,page,_=self.page();self.assertEqual(status,200)
-  for text in ['lang="cs" dir="ltr"','Vaše osobní mapa','Vítejte na své osobní mapě','Uživatelské jméno','Otevřít moji mapu','action=login&amp;lang=cs']:self.assertIn(text.encode(),page)
+  for text in ['lang="cs" dir="ltr"','Vaše osobní mapa','Vítejte na své osobní mapě','Uživatelské jméno','Otevřít moji mapu','action=login&amp;lang=cs','https://wroc-love.com/?lang=cs']:self.assertIn(text.encode(),page)
   self.assertIsNone(re.search('[\u0590-\u05ff]',page.decode()))
  def test_delivery_album_link_preserves_czech_before_authentication(self):
   _,page,_=self.page('?action=album&view=map&lang=cs')
