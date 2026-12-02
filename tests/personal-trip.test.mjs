@@ -44,3 +44,16 @@ test('request endpoint keeps recipient configuration and stored inquiries outsid
   assert.doesNotMatch(php,/[\w.+-]+@gmail\.com/i);
   assert.doesNotMatch(read('build-static.mjs'),/cp\([^\n]+bluehost-api/);
 });
+
+test('both travel dates are mandatory in the form and included in its review',()=>{
+  const html=read('personal-trip.html'), js=read('personal-trip.js');
+  for(const name of ['arrival','departure']){
+    assert.match(html,new RegExp('<input type="date" name="'+name+'" required>'));
+    assert.ok(js.includes("[text('"+name+"'), values."+name+"]"));
+  }
+  const window={};runInNewContext(read('personal-trip-copy.js'),{window});
+  for(const lang of ['he','en','pl','de','cs']){
+    for(const key of ['arrival','departure','datesRequired','datesOrder'])assert.ok(window.WROC_PERSONAL_COPY[lang][key]);
+    assert.doesNotMatch(window.WROC_PERSONAL_COPY[lang].requestLead,/not final|ohne feste|bez konečného|nie jest jeszcze|אין תאריכים/);
+  }
+});
