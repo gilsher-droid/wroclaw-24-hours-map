@@ -46,6 +46,7 @@ jobs:
           python3 tests/personal-map-usage.test.py
           python3 tests/personal-trip-approval.test.py
           python3 tests/personal-map-payments.test.py
+          php tests/unpaid-request-retention.test.php
           python3 tests/personal-trip-mail.test.py
           python3 tests/community-contributions.test.py
           python3 tests/personal-trip-nearby.test.py

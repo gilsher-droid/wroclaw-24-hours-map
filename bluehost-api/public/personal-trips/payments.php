@@ -92,7 +92,7 @@ function mapPayCanQuote(string $private,array $r): bool {
     $ref=(string)($r['reference']??'');$a=$r['approval']??null;
     $legacy=in_array($ref,approvalRead(approvalDir($private).'/approval-policy.json')['legacyBindings']??[],true);
     return preg_match('/^WL-[A-Z0-9]{12}$/D',$ref)&&!$legacy&&!isset($r['production'])
-        &&($r['status']??'')!=='rejected'&&(!$a||approvalGranted($r))&&!mapPayWaived($r);
+        &&!in_array($r['status']??'',['rejected','archived-unpaid'],true)&&(!$a||approvalGranted($r))&&!mapPayWaived($r);
 }
 function mapPayStatus(string $private,array $r): array {
     $q=mapPayLoad($private,(string)($r['paymentQuote']??''));
@@ -125,7 +125,7 @@ function mapPayQuote(string $private,string $actor,array $input): array {
     $terms=[];foreach(['scope','delivery','cancellation'] as $field){
         $v=trim((string)($input[$field]??''));if($v===''||strlen($v)>6000)throw new InvalidArgumentException('Scope, delivery and cancellation/refund terms are required.');$terms[$field]=$v;
     }
-    $days=filter_var($input['validDays']??null,FILTER_VALIDATE_INT);if(!$days||$days<1||$days>30)throw new InvalidArgumentException('Choose a validity between 1 and 30 days.');
+    $days=filter_var($input['validDays']??null,FILTER_VALIDATE_INT);if(!$days||$days<1||$days>2)throw new InvalidArgumentException('Choose a validity of 1 or 2 days; unpaid requests expire after 48 hours from verified delivery.');
     $c=mapPayConfig($private);if(!mapPayReady($c)||!approvalRead(mapPayDir($private).'/policy.json'))throw new InvalidArgumentException('Activate the verified payment account first.');
     return approvalLocked($private,function()use($private,$actor,$ref,$prices,$terms,$days,$c){
         $found=approvalFind($private,$ref);$r=$found['record']??[];
@@ -138,7 +138,7 @@ function mapPayQuote(string $private,string $actor,array $input): array {
 }
 function mapPayActiveRequest(string $private,array $q): array {
     $r=approvalFind($private,$q['reference'])['record']??[];
-    if(!$r||($r['status']??'')==='rejected'||($r['approval']['decision']??'')==='rejected'
+    if(!$r||in_array($r['status']??'',['rejected','archived-unpaid'],true)||($r['approval']['decision']??'')==='rejected'
         ||($r['paymentQuote']??'')!==$q['id']||!preg_match('/^[a-f0-9]{64}$/D',(string)($q['createdBy']??''))||mapPayWaived($r))throw new InvalidArgumentException('Quote is unavailable.');
     return $r;
 }

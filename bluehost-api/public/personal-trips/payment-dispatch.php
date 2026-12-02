@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/payments.php';
 require_once __DIR__.'/payment-page.php';
+require_once __DIR__.'/unpaid-retention.php';
 function mapPayPublicStatus(array $q,array $c): array {
     $locale=['he'=>'he_IL','en'=>'en_US','de'=>'de_DE','pl'=>'pl_PL','cs'=>'cs_CZ'];
     return ['state'=>$q['state'],'accepted'=>isset($q['acceptedAt']),'currency'=>$q['currency']??null,'expired'=>($q['expiresAt']<time()&&$q['state']!=='paid')||$q['state']==='void','clientId'=>mapPayReady($c)?$c['client_id']:'','locale'=>$locale[$q['language']]];
@@ -74,6 +75,8 @@ function mapPayPublicAction(string $private,array $q,array $c,string $action,arr
 }
 function mapPayOwnerPage(string $private,string $notice=''): never {
     $c=mapPayConfig($private);$policy=approvalRead(mapPayDir($private).'/policy.json');
+    $retention=approvalRead(approvalDir($private).'/unpaid-retention-policy.json');
+    $retentionRun=approvalRead(approvalDir($private).'/unpaid-retention-last-run.json');
     $reference=(string)($_GET['reference']??'');
     if($reference!==''&&!preg_match('/^WL-[A-Z0-9]{12}$/D',$reference))throw new InvalidArgumentException('Invalid request reference.');
     $rows=[];foreach(glob(approvalDir($private).'/requests/*.json')?:[] as $path){
@@ -84,13 +87,15 @@ function mapPayOwnerPage(string $private,string $notice=''): never {
     header('Content-Type: text/html; charset=utf-8');
     ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Personal map proposals | WROC-LOVE</title><link rel="stylesheet" href="./payment.css"><link rel="stylesheet" href="./request-approval.css?v=20261129-payment-status"></head><body><header><a href="?action=admin">Personal maps</a></header><main><h1>Personal map proposals and payments</h1>
     <p>Prepare the proposal and receive payment before approving map preparation. Payment alone does not authorize preparation or customer access. You can explicitly approve an unpaid request as a separate exception.</p>
+    <section aria-label="Unpaid request retention"><h2>Unpaid requests: 48 hours</h2><p>Only verified proposal delivery starts the clock. Approved requests, existing maps, paid requests and every uncertain or started payment are protected. Removal from the active queue is recoverable in a private archive; maps and accounts are never changed. Existing proposals keep their promised validity.</p><?php if(!$retention):?><form method="post" action="?action=pay-retention-enable"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><button>Enable protected unpaid request retention</button></form><?php else:?><p>Policy active since <?=h((string)$retention['activatedAt'])?>. Last scheduled cleanup: <?=h((string)($retentionRun['at']??'not yet confirmed'))?>. Removed in that run: <?=h((string)($retentionRun['removed']??0))?>.</p><?php endif;?></section>
     <?php if($notice):?><p role="status"><?=h($notice)?></p><?php endif;?><p>Account connection: <?=mapPayReady($c)?h($c['mode']).' configured':'not connected'?>. Payment gate: <?=$policy?'active':'not activated'?>.</p>
     <details><summary>Payment account settings</summary><form method="post" action="?action=pay-activate"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><button>Verify live connection and activate payments for new maps</button></form><p>This verifies the existing account without creating an order or charging anyone.</p></details><p><a href="?action=requests">Review and approve requests</a></p>
     <?php foreach($rows as $r):$q=mapPayLoad($private,(string)($r['paymentQuote']??''));?><article><h2><?=h($r['reference'])?></h2><p dir="auto"><?=h((string)($r['details']['name']??''))?></p><p>Customer language: <?=h((string)($r['details']['language']??''))?></p>
     <?php mapPayStatusHtml($private,$r,'pay-owner');
     if($q&&($q['reference']??'')===$r['reference']):?><p>Private proposal link. Share only with the verified customer:</p><p><a href="?action=pay-quote&amp;token=<?=h(mapPayToken($private,$q['id']))?>">Open customer proposal</a></p><label>Private link<input readonly value="<?=h('https://api.wroc-love.com/personal-trips/?action=pay-quote&token='.mapPayToken($private,$q['id']))?>"></label>
+    <?php if(!isset($q['deliveryReceipt'])&&!unpaidRetentionPaymentHold($q)&&!isset($r['approval'])&&!isset($r['production'])&&!isset($r['provision'])):?><form method="post" action="?action=pay-record-delivery"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><input type="hidden" name="id" value="<?=h($q['id'])?>"><label>Actual proposal sent time (UTC, for example 2026-12-02T18:00:00Z)<input name="sentAt" required value="<?=h(gmdate('Y-m-d\TH:i:s\Z'))?>"></label><label>Verified outbound message receipt ID<input name="receipt" required minlength="6" maxlength="240"></label><label><input type="checkbox" name="deliveryConfirmed" value="1" required>I verified that this exact proposal was sent to the customer at this time.</label><button>Record proposal delivery</button></form><?php elseif(isset($q['deliveryReceipt'])):?><p>Proposal sent: <?=h((string)$q['deliveryReceipt']['sentAt'])?>. Earliest cleanup: <?=h(gmdate('c',(unpaidRetentionTime($q['deliveryReceipt']['sentAt'])??time())+UNPAID_RETENTION_SECONDS))?>. Payment or review always prevents cleanup.</p><?php endif;?>
     <?php if(!in_array($q['state'],['paid','needs-review'],true)):?><form method="post" action="?action=pay-void"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><input type="hidden" name="id" value="<?=h($q['id'])?>"><button>Cancel unpaid proposal</button></form><?php endif;
-    elseif(mapPayCanQuote($private,$r)&&!isset($r['paymentQuote'])):?><form method="post" action="?action=pay-create"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><input type="hidden" name="reference" value="<?=h($r['reference'])?>"><label>Final totals including all charges, one currency and amount per line<textarea name="prices" required placeholder="EUR 50.00"></textarea></label><small>Offer any of <?=h(implode(', ',mapPayCurrencies()))?>. Each amount is a fixed quoted total. No automatic exchange rate is applied.</small><?php foreach(['scope'=>'Scope and inclusions','delivery'=>'Delivery target and revisions','cancellation'=>'Cancellation and refund terms'] as $field=>$label):?><label><?=h($label)?><textarea name="<?=h($field)?>" required maxlength="6000"></textarea></label><?php endforeach;?><label>Valid for days<input type="number" name="validDays" min="1" max="30" value="7" required></label><label class="check"><input type="checkbox" name="termsLanguageConfirmed" value="1" required>I wrote these terms in the customer’s original request language and verified the final totals.</label><button>Create proposal</button></form><?php endif;?></article><?php endforeach;?><?php if(!$rows):?><p>No proposals or requests ready for quoting.</p><?php endif;?></main></body></html><?php exit;
+    elseif(mapPayCanQuote($private,$r)&&!isset($r['paymentQuote'])):?><form method="post" action="?action=pay-create"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><input type="hidden" name="reference" value="<?=h($r['reference'])?>"><label>Final totals including all charges, one currency and amount per line<textarea name="prices" required placeholder="EUR 50.00"></textarea></label><small>Offer any of <?=h(implode(', ',mapPayCurrencies()))?>. Each amount is a fixed quoted total. No automatic exchange rate is applied.</small><?php foreach(['scope'=>'Scope and inclusions','delivery'=>'Delivery target and revisions','cancellation'=>'Cancellation and refund terms'] as $field=>$label):?><label><?=h($label)?><textarea name="<?=h($field)?>" required maxlength="6000"></textarea></label><?php endforeach;?><label>Valid for days<input type="number" name="validDays" min="1" max="2" value="2" required></label><label class="check"><input type="checkbox" name="termsLanguageConfirmed" value="1" required>I wrote these terms in the customer’s original request language and verified the final totals.</label><button>Create proposal</button></form><?php endif;?></article><?php endforeach;?><?php if(!$rows):?><p>No proposals or requests ready for quoting.</p><?php endif;?></main></body></html><?php exit;
 }
 function mapPayWebhook(string $private,array $c,string $raw): array {
     if(empty($c['webhook_id'])||strlen($raw)>262144)throw new InvalidArgumentException('Webhook unavailable.');
@@ -124,7 +129,11 @@ function mapPayDispatch(string $private,string $actor,?array $user,string $actio
             if(!rateLimit($private,'payment-webhook',120))jsonReply(['error'=>'Too many requests'],429);
             jsonReply(mapPayWebhook($private,$c,(string)file_get_contents('php://input',false,null,0,262145)));
         }
-        if($action==='pay-quote'&&$method==='GET')mapPayPage($private,mapPayFromToken($private,(string)($_GET['token']??'')));
+        if($action==='pay-quote'&&$method==='GET'){
+            $q=mapPayFromToken($private,(string)($_GET['token']??''));
+            if($q&&((approvalFind($private,$q['reference'])['record']['status']??'')==='archived-unpaid'))$q=null;
+            mapPayPage($private,$q);
+        }
         if(in_array($action,['pay-status','pay-accept','pay-order','pay-capture'],true)){
             if($method!=='POST')jsonReply(['error'=>'POST required'],405);
             if(!csrfValid())jsonReply(['error'=>'Refresh and try again'],403);
@@ -137,7 +146,12 @@ function mapPayDispatch(string $private,string $actor,?array $user,string $actio
         if($method!=='POST')jsonReply(['error'=>'POST required'],405);
         if(!csrfValid())jsonReply(['error'=>'Refresh and try again'],403);
         if(!rateLimit($private,'owner-payments',60))jsonReply(['error'=>'Too many requests'],429);
-        if($action==='pay-activate'){
+        if($action==='pay-retention-enable'){
+            unpaidRetentionEnable($private,$actor);$notice='Protected retention enabled. The scheduled cleanup only removes eligible expired unpaid requests.';
+        }elseif($action==='pay-record-delivery'){
+            if(($_POST['deliveryConfirmed']??'')!=='1')throw new InvalidArgumentException('Confirm the verified proposal delivery.');
+            unpaidRetentionRecordDelivery($private,$actor,(string)($_POST['id']??''),(string)($_POST['sentAt']??''),(string)($_POST['receipt']??''));$notice='Verified delivery recorded. No message was sent and no payment was collected.';
+        }elseif($action==='pay-activate'){
             mapPayActivate($private,$actor);$notice='Live payment connection verified and new-map payment gate activated. No charge was made.';
         }elseif($action==='pay-create'){
             if(($_POST['termsLanguageConfirmed']??'')!=='1')throw new InvalidArgumentException('Confirm the customer language and final totals.');

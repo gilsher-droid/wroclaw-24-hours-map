@@ -62,7 +62,7 @@ class Payments(unittest.TestCase):
  def pay(self,action,**kw):return self.req(self.client,'?action='+action,urlencode({'csrf':self.csrf,**kw}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
  def quote(self):
   if not (self.private/'payments/policy.json').exists():self.assertEqual(self.pay('pay-activate')[0],200)
-  args={'reference':self.ref,'prices':'EUR 50\nPLN 220.00\nILS 200.00','scope':'Synthetic planning scope','delivery':'Synthetic delivery and revisions','cancellation':'Synthetic cancellation and refund terms','validDays':'7','termsLanguageConfirmed':'1'}
+  args={'reference':self.ref,'prices':'EUR 50\nPLN 220.00\nILS 200.00','scope':'Synthetic planning scope','delivery':'Synthetic delivery and revisions','cancellation':'Synthetic cancellation and refund terms','validDays':'2','termsLanguageConfirmed':'1'}
   result=self.pay('pay-create',**args);self.assertEqual(result[0],200,result[1])
   active=json.loads(self.path.read_text())['paymentQuote']
   q=json.loads((self.private/'payments/quotes'/f'{active}.json').read_text())
@@ -82,6 +82,61 @@ class Payments(unittest.TestCase):
  def capture(self,**kw):return self.pay('pay-capture',token=self.token,orderId='TESTORDER12345',**kw)
  def prep(self):self.client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()));self.sign_owner();return self.post('request-start')
  def ready_order(self):self.quote();self.new_customer();self.accept();self.order();self.provider(lambda v:v['order'].update(status='APPROVED'))
+ def retention_quote(self):
+  value=json.loads(self.path.read_text());value.pop('approval',None);value['status']='pending-owner-approval';self.path.write_text(json.dumps(value));return self.quote()
+ def test_retention_scheduled_cli_removes_only_synthetic_eligible_request_and_preserves_maps(self):
+  import subprocess
+  self.retention_quote();quote=self.qread();old=int(time.time())-172900
+  quote['createdAt']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(old-60));quote['expiresAt']=old+172800
+  (self.private/'payments/quotes'/f'{self.q["id"]}.json').write_text(json.dumps(quote))
+  args={'id':self.q['id'],'sentAt':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(old)),'receipt':'synthetic-message-cron','deliveryConfirmed':'1'}
+  self.assertEqual(self.pay('pay-record-delivery',**args)[0],200)
+  self.assertEqual(self.pay('pay-retention-enable')[0],200)
+  before={str(p):p.read_bytes() for folder in ['users','routes','albums'] if (self.private/folder).exists() for p in (self.private/folder).rglob('*') if p.is_file()}
+  quote_bytes=(self.private/'payments/quotes'/f'{self.q["id"]}.json').read_bytes();calls=(self.root/'provider.json').read_bytes()
+  cli=self.root/'tools/unpaid-request-retention.php';cli.parent.mkdir(exist_ok=True);shutil.copy(m.m.module.ROOT/'bluehost-api/tools/unpaid-request-retention.php',cli)
+  def run(mode):
+   v=subprocess.run([m.m.module.PHP,str(cli),mode,str(self.private)],capture_output=True);self.assertEqual(v.returncode,0,v.stderr);return json.loads(v.stdout)
+  preview=run('dry-run');self.assertEqual(preview['eligible'],1);self.assertEqual(preview['removed'],0)
+  result=run('apply');self.assertEqual(result['removed'],1)
+  tombstone=json.loads(self.path.read_text());self.assertEqual(tombstone['status'],'archived-unpaid');self.assertNotIn('details',tombstone)
+  archived=json.loads((self.queue/'unpaid-archive'/f'{tombstone["archiveKey"]}.json').read_text());self.assertEqual(archived['record']['details']['email'],'synthetic@example.invalid')
+  self.assertEqual(run('apply')['removed'],0)
+  for path,content in before.items():self.assertEqual(pathlib.Path(path).read_bytes(),content)
+  self.assertEqual((self.private/'payments/quotes'/f'{self.q["id"]}.json').read_bytes(),quote_bytes);self.assertEqual((self.root/'provider.json').read_bytes(),calls)
+
+ def test_retention_owner_recorded_delivery_requires_csrf_receipt_and_cannot_restart_clock(self):
+  self.retention_quote()
+  args={'id':self.q['id'],'sentAt':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'receipt':'synthetic-message-123','deliveryConfirmed':'1'}
+  self.assertEqual(self.pay('pay-record-delivery',**{**args,'csrf':'bad'})[0],403)
+  self.assertEqual(self.pay('pay-record-delivery',**{**args,'deliveryConfirmed':'0'})[0],409)
+  self.assertEqual(self.pay('pay-record-delivery',**{**args,'sentAt':'2099-01-01T00:00:00Z'})[0],409)
+  self.assertNotIn('deliveryReceipt',self.qread())
+  self.assertEqual(self.pay('pay-record-delivery',**args)[0],200)
+  saved=self.qread()['deliveryReceipt'];self.assertEqual(saved['actor'],self.key('owner'));self.assertNotIn('receipt',saved)
+  self.assertEqual(self.pay('pay-record-delivery',**args)[0],409);self.assertEqual(self.qread()['deliveryReceipt'],saved)
+  self.new_customer();self.assertEqual(self.pay('pay-record-delivery',**args)[0],403)
+  self.assertEqual(self.pay('pay-retention-enable')[0],403)
+ def test_retention_protects_owner_approved_requests_even_without_map(self):
+  self.quote();args={'id':self.q['id'],'sentAt':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'receipt':'synthetic-message-456','deliveryConfirmed':'1'}
+  self.assertEqual(self.pay('pay-record-delivery',**args)[0],409)
+  self.assertNotIn('deliveryReceipt',self.qread())
+ def test_retention_rejects_new_longer_validity_without_changing_existing_quotes(self):
+  self.quote();before=self.qread();old={**before,'expiresAt':int(time.time())+7*86400};(self.private/'payments/quotes'/f'{self.q["id"]}.json').write_text(json.dumps(old))
+  self.assertEqual(self.get('?action=pay-owner')[0],200);self.assertEqual(self.qread(),old)
+  self.assertEqual(self.pay('pay-void',id=self.q['id'])[0],200)
+  result=self.pay('pay-create',reference=self.ref,prices='GBP 12',scope='Synthetic scope',delivery='Synthetic delivery',cancellation='Synthetic terms',validDays='7',termsLanguageConfirmed='1')
+  self.assertEqual(result[0],409)
+ def test_retention_tombstone_cannot_create_order_or_be_approved_or_quoted(self):
+  self.retention_quote();self.new_customer();self.accept()
+  value=json.loads(self.path.read_text());self.path.write_text(json.dumps({'reference':self.ref,'source':'website','status':'archived-unpaid','approvalRequired':True,'archiveKey':'0'*64}))
+  self.assertEqual(self.pay('pay-order',token=self.token)[0],409)
+  expired=self.get('?action=pay-quote&token='+self.token);self.assertEqual(expired[0],200);self.assertNotIn(b'id="proposal"',expired[1]);self.assertNotIn(b'Synthetic planning scope',expired[1])
+  self.assertEqual(json.loads((self.root/'provider.json').read_text())['calls'][-1][1],'/v1/notifications/webhooks')
+  self.client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()));self.sign_owner()
+  self.assertEqual(self.post('request-decision',decision='approved',withoutPayment='1',paymentReason='synthetic')[0],409)
+  body=self.get('?action=requests')[1].decode();self.assertNotIn(self.ref,body)
+
  def test_paid_flow_is_owner_approved_accepted_exact_currency_and_idempotent(self):
   self.ready_order();self.assertEqual(self.capture()[0],200);self.assertEqual(self.capture()[0],200)
   self.assertEqual(self.qread()['state'],'paid');self.assertEqual(json.loads((self.root/'provider.json').read_text())['captures'],1)
