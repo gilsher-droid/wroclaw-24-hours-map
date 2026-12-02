@@ -35,7 +35,7 @@ window.WROC_PERSONAL_COPY = {
     "scopeNote": "השירות הוא תכנון טיול עצמאי. רכישת כרטיסים, הזמנות, תחבורה וליווי בשטח אינם כלולים אלא אם סוכמו במפורש.",
     "requestLabel": "הטיול הבא מתחיל כאן",
     "requestTitle": "ספרו לנו איך אתם אוהבים לטייל.",
-    "requestLead": "כמה פרטים יעזרו לנו להכין הצעה מתאימה. גם אם עוד אין תאריכים סופיים, אפשר להתחיל.",
+    "requestLead": "כמה פרטים יעזרו לנו להכין הצעה מתאימה. יש לציין תאריכי הגעה ועזיבה כדי לשלוח בקשה.",
     "privacyNote": "הפרטים נשלחים לצוות לצורך טיפול בבקשה בלבד. אין הרשמה לדיוור ואין חיוב בשלב הזה.",
     "privacy": "פרטיות ושימוש במידע",
     "step1": "הטיול",
@@ -43,7 +43,7 @@ window.WROC_PERSONAL_COPY = {
     "step3": "יצירת קשר",
     "step4": "בדיקה ושליחה",
     "tripDetails": "נתחיל במסגרת הטיול",
-    "arrival": "תאריך הגעה, אם ידוע",
+    "arrival": "תאריך הגעה (חובה)",
     "days": "מספר ימי הטיול (עד 10)",
     "adults": "מספר מבוגרים",
     "children": "מספר ילדים",
@@ -101,7 +101,10 @@ window.WROC_PERSONAL_COPY = {
     "privacyRequest": "פנייה לצוות דרך הטופס הפרטי",
     "currency": "מטבע מועדף להצעת המחיר",
     "currencyNone": "ללא העדפה",
-    "daysLimit": "ניתן לבקש תכנון לטיול של עד 10 ימים. בחרו בין יום אחד לעשרה ימים."
+    "daysLimit": "ניתן לבקש תכנון לטיול של עד 10 ימים. בחרו בין יום אחד לעשרה ימים.",
+    "departure": "תאריך עזיבה (חובה)",
+    "datesRequired": "יש לבחור תאריכי הגעה ועזיבה תקינים.",
+    "datesOrder": "תאריך העזיבה לא יכול להיות לפני תאריך ההגעה."
   },
   "en": {
     "skip": "Skip to content",
@@ -139,7 +142,7 @@ window.WROC_PERSONAL_COPY = {
     "scopeNote": "This is planning for an independent trip. Tickets, reservations, transport and in-person guiding are included only if explicitly agreed.",
     "requestLabel": "Your next trip starts here",
     "requestTitle": "How do you like to travel?",
-    "requestLead": "A few details help us prepare a suitable proposal. You can start even if your dates are not final.",
+    "requestLead": "A few details help us prepare a suitable proposal. Arrival and departure dates are required to submit a request.",
     "privacyNote": "Your details are sent to our team only to handle this request. No newsletter signup or payment is involved.",
     "privacy": "Privacy and use of information",
     "step1": "The trip",
@@ -147,7 +150,7 @@ window.WROC_PERSONAL_COPY = {
     "step3": "Contact",
     "step4": "Review and send",
     "tripDetails": "Start with your trip",
-    "arrival": "Arrival date, if known",
+    "arrival": "Arrival date (required)",
     "days": "Number of travel days (up to 10)",
     "adults": "Number of adults",
     "children": "Number of children",
@@ -205,7 +208,10 @@ window.WROC_PERSONAL_COPY = {
     "privacyRequest": "Contact our team using the private form",
     "currency": "Preferred currency for your proposal",
     "currencyNone": "No preference",
-    "daysLimit": "Personal trip planning is available for up to 10 days. Choose between 1 and 10 days."
+    "daysLimit": "Personal trip planning is available for up to 10 days. Choose between 1 and 10 days.",
+    "departure": "Departure date (required)",
+    "datesRequired": "Choose valid arrival and departure dates.",
+    "datesOrder": "The departure date cannot be before the arrival date."
   },
   "pl": {
     "skip": "Przejdź do treści",
@@ -243,7 +249,7 @@ window.WROC_PERSONAL_COPY = {
     "scopeNote": "To planowanie samodzielnej podróży. Bilety, rezerwacje, transport i przewodnik na miejscu są uwzględniane tylko po wyraźnym uzgodnieniu.",
     "requestLabel": "Tutaj zaczyna się Twoja podróż",
     "requestTitle": "Jak lubisz podróżować?",
-    "requestLead": "Kilka szczegółów pomoże nam przygotować ofertę. Możesz zacząć, nawet jeśli termin nie jest jeszcze ustalony.",
+    "requestLead": "Kilka szczegółów pomoże nam przygotować ofertę. Aby wysłać zapytanie, podaj daty przyjazdu i wyjazdu.",
     "privacyNote": "Dane trafią do zespołu wyłącznie w celu obsługi zapytania. Bez zapisu do newslettera i bez płatności.",
     "privacy": "Prywatność i wykorzystanie danych",
     "step1": "Podróż",
@@ -251,7 +257,7 @@ window.WROC_PERSONAL_COPY = {
     "step3": "Kontakt",
     "step4": "Sprawdź i wyślij",
     "tripDetails": "Zacznijmy od podróży",
-    "arrival": "Data przyjazdu, jeśli znana",
+    "arrival": "Data przyjazdu (wymagana)",
     "days": "Liczba dni podróży (maksymalnie 10)",
     "adults": "Liczba dorosłych",
     "children": "Liczba dzieci",
@@ -309,7 +315,10 @@ window.WROC_PERSONAL_COPY = {
     "privacyRequest": "Kontakt z zespołem przez prywatny formularz",
     "currency": "Preferowana waluta oferty",
     "currencyNone": "Bez preferencji",
-    "daysLimit": "Indywidualny plan podróży może obejmować maksymalnie 10 dni. Wybierz od 1 do 10 dni."
+    "daysLimit": "Indywidualny plan podróży może obejmować maksymalnie 10 dni. Wybierz od 1 do 10 dni.",
+    "departure": "Data wyjazdu (wymagana)",
+    "datesRequired": "Wybierz prawidłowe daty przyjazdu i wyjazdu.",
+    "datesOrder": "Data wyjazdu nie może być wcześniejsza niż data przyjazdu."
   },
   "de": {
     "skip": "Zum Inhalt",
@@ -347,7 +356,7 @@ window.WROC_PERSONAL_COPY = {
     "scopeNote": "Dies ist die Planung einer selbstständigen Reise. Tickets, Reservierungen, Transport und Begleitung vor Ort sind nur bei ausdrücklicher Vereinbarung enthalten.",
     "requestLabel": "Hier beginnt Ihre nächste Reise",
     "requestTitle": "Wie reisen Sie am liebsten?",
-    "requestLead": "Ein paar Angaben helfen uns bei einem passenden Angebot. Auch ohne feste Reisedaten können Sie beginnen.",
+    "requestLead": "Ein paar Angaben helfen uns bei einem passenden Angebot. Für eine Anfrage sind Anreise- und Abreisedatum erforderlich.",
     "privacyNote": "Ihre Angaben gehen nur zur Bearbeitung dieser Anfrage an unser Team. Keine Newsletter-Anmeldung und keine Zahlung.",
     "privacy": "Datenschutz und Datennutzung",
     "step1": "Die Reise",
@@ -355,7 +364,7 @@ window.WROC_PERSONAL_COPY = {
     "step3": "Kontakt",
     "step4": "Prüfen und senden",
     "tripDetails": "Zuerst die Eckdaten",
-    "arrival": "Anreisedatum, falls bekannt",
+    "arrival": "Anreisedatum (erforderlich)",
     "days": "Anzahl der Reisetage (höchstens 10)",
     "adults": "Anzahl der Erwachsenen",
     "children": "Anzahl der Kinder",
@@ -413,7 +422,10 @@ window.WROC_PERSONAL_COPY = {
     "privacyRequest": "Kontakt über das private Formular",
     "currency": "Bevorzugte Währung für euer Angebot",
     "currencyNone": "Keine Präferenz",
-    "daysLimit": "Persönliche Reisepläne sind für höchstens 10 Tage verfügbar. Wählen Sie zwischen 1 und 10 Tagen."
+    "daysLimit": "Persönliche Reisepläne sind für höchstens 10 Tage verfügbar. Wählen Sie zwischen 1 und 10 Tagen.",
+    "departure": "Abreisedatum (erforderlich)",
+    "datesRequired": "Wählen Sie gültige Anreise- und Abreisedaten.",
+    "datesOrder": "Das Abreisedatum darf nicht vor dem Anreisedatum liegen."
   },
   "cs": {
     "skip": "Přejít k obsahu",
@@ -451,7 +463,7 @@ window.WROC_PERSONAL_COPY = {
     "scopeNote": "Jde o plánování samostatného výletu. Vstupenky, rezervace, doprava a osobní průvodce jsou zahrnuty pouze po výslovné dohodě.",
     "requestLabel": "Tady začíná váš další výlet",
     "requestTitle": "Jak rádi cestujete?",
-    "requestLead": "Několik údajů nám pomůže připravit nabídku. Začít můžete i bez konečného termínu.",
+    "requestLead": "Několik údajů nám pomůže připravit nabídku. Pro odeslání žádosti je nutné uvést datum příjezdu a odjezdu.",
     "privacyNote": "Údaje předáme týmu pouze pro vyřízení této žádosti. Bez přihlášení k newsletteru a bez platby.",
     "privacy": "Soukromí a použití údajů",
     "step1": "Výlet",
@@ -459,7 +471,7 @@ window.WROC_PERSONAL_COPY = {
     "step3": "Kontakt",
     "step4": "Kontrola a odeslání",
     "tripDetails": "Začněme vaším výletem",
-    "arrival": "Datum příjezdu, pokud jej znáte",
+    "arrival": "Datum příjezdu (povinné)",
     "days": "Počet dnů výletu (nejvýše 10)",
     "adults": "Počet dospělých",
     "children": "Počet dětí",
@@ -517,6 +529,9 @@ window.WROC_PERSONAL_COPY = {
     "privacyRequest": "Kontaktujte tým soukromým formulářem",
     "currency": "Preferovaná měna nabídky",
     "currencyNone": "Bez preference",
-    "daysLimit": "Osobní plán výletu lze připravit nejvýše na 10 dnů. Zvolte 1 až 10 dnů."
+    "daysLimit": "Osobní plán výletu lze připravit nejvýše na 10 dnů. Zvolte 1 až 10 dnů.",
+    "departure": "Datum odjezdu (povinné)",
+    "datesRequired": "Vyberte platné datum příjezdu a odjezdu.",
+    "datesOrder": "Datum odjezdu nesmí být před datem příjezdu."
   }
 };

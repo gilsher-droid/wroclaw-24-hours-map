@@ -18,7 +18,7 @@
     const values = Object.fromEntries(new FormData(form));
     const selectedLabel = name => form.elements[name].selectedOptions[0].textContent;
     return [
-      [text('arrival'), values.arrival || text('unknown')],
+      [text('arrival'), values.arrival], [text('departure'), values.departure],
       [text('days'), values.days], [text('adults'), values.adults], [text('children'), values.children],
       [text('base'), values.base || text('unknown')], [text('transport'), selectedLabel('transport')],
       [text('preferences'), selectedInterests().map(text).join(', ') || text('allInterests')],
@@ -41,9 +41,15 @@
     if (step === 3) renderReview();
     if (focus) { const heading = steps[step].querySelector('legend'); heading.tabIndex = -1; heading.focus(); }
   }
+  function updateDateValidity() {
+    const { arrival, departure } = form.elements;
+    departure.min = arrival.value || arrival.min;
+    departure.setCustomValidity(arrival.value && departure.value && departure.value < arrival.value ? text('datesOrder') : '');
+  }
   function validStep(index) {
+    updateDateValidity();
     const invalid = [...steps[index].querySelectorAll('input,select,textarea')].find(el => !el.checkValidity());
-    if (invalid) { showStep(index, false); status.textContent = text(invalid.name === 'days' && invalid.validity.rangeOverflow ? 'daysLimit' : 'required'); invalid.reportValidity(); return false; }
+    if (invalid) { showStep(index, false); status.textContent = text(['arrival', 'departure'].includes(invalid.name) ? (invalid.validity.customError || (invalid.name === 'departure' && invalid.validity.rangeUnderflow) ? 'datesOrder' : 'datesRequired') : invalid.name === 'days' && invalid.validity.rangeOverflow ? 'daysLimit' : 'required'); invalid.reportValidity(); return false; }
     return true;
   }
   function renderDemo() {
@@ -95,6 +101,7 @@
     document.querySelectorAll('[data-privacy]').forEach(el => { el.href = `/privacy.html?lang=${language}`; });
     const target = document.querySelector('#interests'); target.replaceChildren();
     for (const interest of interests) { const label = node('label'); const input = node('input'); input.type = 'checkbox'; input.name = 'interests'; input.value = interest; input.checked = checked.includes(interest); label.append(input, node('span', text(interest))); target.append(label); }
+    updateDateValidity();
     if (step === 3) renderReview(); renderDemo();
     const url = new URL(location.href); url.searchParams.set('lang', language); history.replaceState({}, '', url);
     document.querySelector('meta[name="description"]').content = text('lead');
@@ -109,6 +116,9 @@
   document.querySelector('#next').addEventListener('click', () => { if (validStep(step)) showStep(Math.min(step + 1, 3)); });
   document.querySelector('#previous').addEventListener('click', () => showStep(Math.max(0, step - 1)));
   form.elements.arrival.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  form.elements.arrival.addEventListener('input', updateDateValidity);
+  form.elements.departure.addEventListener('input', updateDateValidity);
+  updateDateValidity();
   form.addEventListener('submit', async event => {
     event.preventDefault(); if (busy) return;
     if (step !== 3) { if (validStep(step)) showStep(step + 1); return; }
@@ -119,7 +129,7 @@
     try {
       const response = await fetch('https://api.wroc-love.com/trip-requests/index.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), credentials: 'omit', signal: AbortSignal.timeout(20000) });
       let result; try { result = await response.json(); } catch { throw new Error('error'); }
-      if (!response.ok || result.accepted !== true || !/^WL-[A-F0-9]{12}$/.test(result.reference || '')) throw new Error(result.code === 'daysLimit' ? 'daysLimit' : response.status === 429 ? 'rateLimit' : response.status === 503 ? 'serverUnavailable' : 'error');
+      if (!response.ok || result.accepted !== true || !/^WL-[A-F0-9]{12}$/.test(result.reference || '')) throw new Error(['daysLimit', 'datesRequired', 'datesOrder'].includes(result.code) ? result.code : response.status === 429 ? 'rateLimit' : response.status === 503 ? 'serverUnavailable' : 'error');
       window.WROC_ANALYTICS?.track('personal_map_request',{source_surface:'personal_trip'});
       form.hidden = true; const success = document.querySelector('#success'); success.hidden = false;
       document.querySelector('#request-reference').textContent = result.reference; success.focus();

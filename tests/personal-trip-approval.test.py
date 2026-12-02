@@ -70,7 +70,7 @@ class Approval(unittest.TestCase):
   public=self.private.parent/'public/trip-requests';public.mkdir(exist_ok=True)
   shutil.copy(m.module.ROOT/'bluehost-api/public/trip-requests/index.php',public/'index.php')
   (self.queue/'config.php').write_text("<?php return ['recipients'=>['owner@example.invalid','other@example.invalid'],'rateSalt'=>'synthetic-only'];")
-  request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':'en','consent':True,'website':'','arrival':'','days':2,'adults':2,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[],'approved':True,'source':'owner-approved'}
+  request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':'en','consent':True,'website':'','arrival':'2027-01-01','departure':'2027-01-02','days':2,'adults':2,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[],'approved':True,'source':'owner-approved'}
   url=self.base.replace('/personal-trips/','/trip-requests/')
   before=list((self.private/'users').glob('*.json'));beforeRoutes=list((self.private/'routes').glob('*.json'))
   req=urllib.request.Request(url,data=json.dumps(request).encode(),headers={'Content-Type':'application/json','Origin':'https://wroc-love.com'})
@@ -90,7 +90,7 @@ class Approval(unittest.TestCase):
   shutil.copy(m.module.ROOT/'bluehost-api/public/trip-requests/index.php',public/'index.php')
   (self.queue/'config.php').write_text("<?php return ['recipients'=>['owner@example.invalid','other@example.invalid'],'rateSalt'=>'synthetic-only'];")
   url=self.base.replace('/personal-trips/','/trip-requests/')
-  request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':'en','consent':True,'website':'','arrival':'','days':10,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[]}
+  request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':'en','consent':True,'website':'','arrival':'2027-01-01','departure':'2027-01-10','days':10,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[]}
   before={p.name:p.read_bytes() for p in (self.queue/'requests').glob('*.json')}
   for days in [11,30]:
    request['days']=days
@@ -131,4 +131,45 @@ class Approval(unittest.TestCase):
   self.assertEqual(self.req(self.client,'?action=album-list')[0],403)
   self.client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
   self.login(self.client,'alice');self.assertEqual(self.req(self.client,'?action=route')[0],200)
+ def dates_endpoint(self):
+  public=self.private.parent/'public/trip-requests';public.mkdir(exist_ok=True)
+  source=(m.module.ROOT/'bluehost-api/public/trip-requests/index.php').read_text()
+  # Only the isolated mail transport is stubbed; production validation/storage runs unchanged.
+  source=source.replace('mail($recipient,','syntheticDateMail($recipient,')
+  source=source.replace("declare(strict_types=1);","declare(strict_types=1); function syntheticDateMail(...$args): bool { return true; }",1)
+  (public/'index.php').write_text(source)
+  (self.queue/'config.php').write_text("<?php return ['recipients'=>['owner@example.invalid','other@example.invalid'],'rateSalt'=>'synthetic-only'];")
+  return self.base.replace('/personal-trips/','/trip-requests/')
+ def submit_dates(self,url,request):
+  req=urllib.request.Request(url,data=json.dumps(request).encode(),headers={'Content-Type':'application/json','Origin':'https://wroc-love.com'})
+  try:response=urllib.request.urlopen(req)
+  except urllib.error.HTTPError as error:response=error
+  return response.status,json.load(response)
+ def test_public_dates_required_and_ordered_before_storage_or_notifications(self):
+  import uuid
+  url=self.dates_endpoint()
+  request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':'en','consent':True,'website':'','arrival':'2028-02-28','departure':'2028-02-29','days':2,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[]}
+  before={p.name:p.read_bytes() for p in (self.queue/'requests').glob('*.json')}
+  invalid=[('', ''),('', '2028-02-29'),('2028-02-28',''),('2027-02-29','2027-03-01'),('2028-02-30','2028-03-01'),('2028-02-28','2028-02-30'),('2028-2-1','2028-02-28'),('2028-02-28','2028-02-27'),('0000-01-01','2028-02-29')]
+  for arrival,departure in invalid:
+   with self.subTest(arrival=arrival,departure=departure):
+    request.update(arrival=arrival,departure=departure)
+    status,body=self.submit_dates(url,request);self.assertEqual(status,422);self.assertFalse(body['accepted'])
+    self.assertEqual({p.name:p.read_bytes() for p in (self.queue/'requests').glob('*.json')},before)
+    self.assertFalse((self.queue/'rate.json').exists())
+  for missing in ['arrival','departure']:
+   request.update(arrival='2028-02-28',departure='2028-02-29');request.pop(missing)
+   self.assertEqual(self.submit_dates(url,request)[0],422)
+ def test_public_valid_dates_are_retained_with_gate_and_idempotence(self):
+  import uuid
+  url=self.dates_endpoint()
+  for arrival,departure in [('2028-02-29','2028-02-29'),('2028-02-28','2028-03-01')]:
+   (self.queue/'rate.json').unlink(missing_ok=True)
+   request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':'he','consent':True,'website':'','arrival':arrival,'departure':departure,'days':2,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[]}
+   status,body=self.submit_dates(url,request);self.assertEqual(status,201)
+   saved=json.loads((self.queue/'requests'/(request['requestId']+'.json')).read_text())
+   self.assertEqual(saved['details']['arrival'],arrival);self.assertEqual(saved['details']['departure'],departure)
+   self.assertEqual(saved['status'],'pending-owner-approval');self.assertTrue(saved['approvalRequired'])
+   status,repeated=self.submit_dates(url,request);self.assertEqual(status,200);self.assertEqual(repeated['reference'],body['reference'])
+   request['departure']='2028-03-02';self.assertEqual(self.submit_dates(url,request)[0],409)
 if __name__=='__main__':unittest.main()

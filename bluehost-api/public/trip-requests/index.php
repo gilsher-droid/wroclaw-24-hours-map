@@ -25,7 +25,7 @@ if (!is_file($configPath)) reply(['accepted'=>false,'code'=>'unavailable'],503);
 $config = require $configPath;
 if (!is_array($config) || empty($config['recipients']) || count($config['recipients']) !== 2 || empty($config['rateSalt'])) reply(['accepted'=>false,'code'=>'unavailable'],503);
 foreach($config['recipients'] as $recipient) if(!is_string($recipient)||!filter_var($recipient,FILTER_VALIDATE_EMAIL)||strpbrk($recipient,"\r\n")!==false)reply(['accepted'=>false,'code'=>'unavailable'],503);
-if ($method === 'GET') reply(['ready'=>true,'version'=>2,'approvalGate'=>'owner-required','maxTravelDays'=>10]);
+if ($method === 'GET') reply(['ready'=>true,'version'=>2,'approvalGate'=>'owner-required','maxTravelDays'=>10,'requiredDates'=>['arrival','departure']]);
 if ($method !== 'POST') reply(['accepted'=>false],405);
 if (!in_array($origin, $allowed, true)) reply(['accepted'=>false],403);
 if (strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])) !== 'application/json') reply(['accepted'=>false],415);
@@ -50,8 +50,11 @@ $language=value($input,'language',2);
 if (!in_array($language,['he','en','pl','de','cs'],true) || ($input['consent']??false)!==true || value($input,'website',200)!=='') reply(['accepted'=>false],422);
 $name=value($input,'name',240);$email=value($input,'email',180);
 if ($name==='' || !filter_var($email,FILTER_VALIDATE_EMAIL) || strpbrk($email,"\r\n")!==false) reply(['accepted'=>false],422);
-$arrival=value($input,'arrival',10);
-if ($arrival!=='' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/',$arrival) || !checkdate((int)substr($arrival,5,2),(int)substr($arrival,8,2),(int)substr($arrival,0,4)))) reply(['accepted'=>false],422);
+$arrival=value($input,'arrival',10);$departure=value($input,'departure',10);
+foreach([$arrival,$departure] as $date){
+    if(!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date) || !checkdate((int)substr($date,5,2),(int)substr($date,8,2),(int)substr($date,0,4)))reply(['accepted'=>false,'code'=>'datesRequired'],422);
+}
+if($departure<$arrival)reply(['accepted'=>false,'code'=>'datesOrder'],422);
 $interests=$input['interests']??[];
 if (!is_array($interests) || count($interests)>6) reply(['accepted'=>false],422);
 foreach($interests as $interest)if(!is_string($interest)||!in_array($interest,['culture','foodInterest','nature','architecture','shopping','daytrip'],true))reply(['accepted'=>false],422);
@@ -61,7 +64,7 @@ $currency=value($input,'currency',3);
 if($currency!==''&&!in_array($currency,['ILS','EUR','USD','GBP','PLN','CZK','AUD','CAD','CHF','DKK','HKD','HUF','JPY','MXN','NOK','NZD','PHP','SEK','SGD','THB','TWD'],true))reply(['accepted'=>false],422);
 $days=filter_var($input['days']??null,FILTER_VALIDATE_INT);
 if($days!==false&&$days!==null&&$days>10)reply(['accepted'=>false,'code'=>'daysLimit','maxTravelDays'=>10],422);
-$details=['name'=>$name,'email'=>$email,'language'=>$language,'arrival'=>$arrival,'days'=>number($input,'days',1,10),'adults'=>number($input,'adults',1,20),'children'=>number($input,'children',0,20),'base'=>value($input,'base',400),'transport'=>$transport,'pace'=>$pace,'budget'=>$budget,'interests'=>array_values(array_unique($interests)),'preferences'=>value($input,'preferences',4800),'notes'=>value($input,'notes',6400),'consent'=>true,'consentVersion'=>'2026-10-17'];
+$details=['name'=>$name,'email'=>$email,'language'=>$language,'arrival'=>$arrival,'departure'=>$departure,'days'=>number($input,'days',1,10),'adults'=>number($input,'adults',1,20),'children'=>number($input,'children',0,20),'base'=>value($input,'base',400),'transport'=>$transport,'pace'=>$pace,'budget'=>$budget,'interests'=>array_values(array_unique($interests)),'preferences'=>value($input,'preferences',4800),'notes'=>value($input,'notes',6400),'consent'=>true,'consentVersion'=>'2026-10-17'];
 if($currency!=='')$details['currency']=$currency;
 try {
     umask(0077);
