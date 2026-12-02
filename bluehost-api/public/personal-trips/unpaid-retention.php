@@ -20,6 +20,7 @@ function unpaidRetentionDecision(array $r,?array $q,int $now,array $protectedRef
  foreach(['approval','production','provision','deliveryRelease','paymentWaiver'] as $field)if(array_key_exists($field,$r))return $hold('owner-approved-or-existing-work');
  if(!in_array($r['status']??'', ['pending-owner-approval','awaiting-customer-acceptance','awaiting-payment'],true))return $hold('unknown-or-protected-request-state');
  if(!$q||($r['paymentQuote']??'')!==($q['id']??null)||($q['reference']??'')!==$ref)return $hold('missing-or-mismatched-quote');
+ if(!preg_match('/^[a-f0-9]{32}$/D',(string)($q['id']??''))||!preg_match('/^[a-f0-9]{64}$/D',(string)($q['createdBy']??'')))return $hold('quote-integrity-unavailable');
  if(unpaidRetentionPaymentHold($q))return $hold('payment-or-review');
  foreach($history as $other)if(($other['reference']??'')===$ref&&unpaidRetentionPaymentHold($other))return $hold('historical-payment-or-review');
  $sent=$q['deliveryReceipt']??null;

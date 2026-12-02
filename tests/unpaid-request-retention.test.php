@@ -4,12 +4,13 @@ require dirname(__DIR__).'/bluehost-api/public/personal-trips/unpaid-retention.p
 $checks=0;function verify(bool $ok,string $message):void{global $checks;$checks++;if(!$ok)throw new RuntimeException($message);}
 $now=2000000000;$sent=$now-172800;$id=str_repeat('a',32);$actor=str_repeat('b',64);$ref='WL-123456789ABC';
 $r=['reference'=>$ref,'source'=>'website','status'=>'awaiting-customer-acceptance','paymentQuote'=>$id,'details'=>['email'=>'synthetic@example.invalid'],'fingerprint'=>str_repeat('c',64)];
-$q=['id'=>$id,'reference'=>$ref,'state'=>'offered','createdAt'=>gmdate('c',$sent-10),'expiresAt'=>$now-1,'deliveryReceipt'=>['sentAt'=>gmdate('c',$sent),'actor'=>$actor,'receiptHash'=>str_repeat('d',64)]];
+$q=['id'=>$id,'reference'=>$ref,'state'=>'offered','createdBy'=>$actor,'createdAt'=>gmdate('c',$sent-10),'expiresAt'=>$now-1,'deliveryReceipt'=>['sentAt'=>gmdate('c',$sent),'actor'=>$actor,'receiptHash'=>str_repeat('d',64)]];
 verify(!unpaidRetentionDecision($r,$q,$now-1)['eligible'],'47:59:59 retained');verify(unpaidRetentionDecision($r,$q,$now)['eligible'],'48h eligible');
 foreach(['approval','production','provision','deliveryRelease','paymentWaiver'] as $field){$copy=$r;$copy[$field]=null;verify(!unpaidRetentionDecision($copy,$q,$now)['eligible'],'any protected field retained');}
 foreach(['approved','preparing','map-ready','delivered','unknown','archived-unpaid'] as $state){$copy=$r;$copy['status']=$state;verify(!unpaidRetentionDecision($copy,$q,$now)['eligible'],'request state retained');}
 foreach(['paid','payment-pending','payment-created','needs-review','unknown'] as $state){$copy=$q;$copy['state']=$state;verify(!unpaidRetentionDecision($r,$copy,$now)['eligible'],'payment state retained');}
 foreach(['orderId','orderStartedAt','captureId','verifiedAt','verifiedMerchant','hold','providerStatus'] as $field){foreach([null,'synthetic'] as $value){$copy=$q;$copy[$field]=$value;verify(!unpaidRetentionDecision($r,$copy,$now)['eligible'],'any attempt evidence retained');}}
+foreach([null,'invalid'] as $creator){$copy=$q;$copy['createdBy']=$creator;verify(!unpaidRetentionDecision($r,$copy,$now)['eligible'],'missing or corrupt quote creator retained');}
 foreach(['','2026-02-30T12:00:00Z',gmdate('c',$now+1)] as $date){$copy=$q;$copy['deliveryReceipt']['sentAt']=$date;verify(!unpaidRetentionDecision($r,$copy,$now)['eligible'],'invalid sentAt retained');}
 $copy=$q;unset($copy['deliveryReceipt']);verify(!unpaidRetentionDecision($r,$copy,$now)['eligible'],'no invented sent time');
 $copy=$q;$copy['expiresAt']=$now+100;verify(!unpaidRetentionDecision($r,$copy,$now)['eligible'],'existing offer validity preserved');
