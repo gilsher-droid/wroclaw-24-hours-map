@@ -16,10 +16,10 @@
 
   const money = (amount, currency) => new Intl.NumberFormat({he:'he-IL',en:'en-GB',de:'de-DE',pl:'pl-PL',cs:'cs-CZ'}[language], { style:'currency', currency, minimumFractionDigits:0, maximumFractionDigits:0 }).format(amount);
   function renderPricing() {
-    const rate = pricing.daily[language];
+    const currency = pricing.currencies[language];
     const price = pricing.quote(language, Number(form.elements.days.value));
-    form.elements.currency.value = rate.currency;
-    document.querySelector('#daily-price').textContent = money(rate.amount, rate.currency);
+    form.elements.currency.value = currency;
+    document.querySelector('#daily-price').textContent = money(50, 'ILS');
     document.querySelector('#planning-total').textContent = price ? money(price.total, price.currency) : text('daysLimit');
   }
   function selectedInterests() { return [...form.querySelectorAll('[name="interests"]:checked')].map(el => el.value); }

@@ -181,18 +181,18 @@ class Approval(unittest.TestCase):
   for language,currency,daily in [('he','ILS',50),('en','GBP',12),('de','EUR',15),('pl','PLN',63),('cs','CZK',344)]:
    with self.subTest(language=language):
     (self.queue/'rate.json').unlink(missing_ok=True)
-    request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':language,'consent':True,'website':'','arrival':'2028-02-28','departure':'2028-03-01','days':3,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[],'currency':currency,'pricingVersion':'2026-12-02-50ils-v1','price':1,'pricing':{'total':1}}
+    request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':language,'consent':True,'website':'','arrival':'2028-02-28','departure':'2028-03-01','days':3,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[],'currency':currency,'pricingVersion':'2026-12-03-50ils-total-v2','price':1,'pricing':{'total':1}}
     status,body=self.submit_dates(url,request);self.assertEqual(status,201)
     saved=json.loads((self.queue/'requests'/(request['requestId']+'.json')).read_text())
     self.assertEqual(saved['details']['currency'],currency)
-    self.assertEqual(saved['details']['pricing']['dailyAmount'],daily)
-    self.assertEqual(saved['details']['pricing']['total'],daily*3)
+    self.assertEqual(saved['details']['pricing']['baseDailyILS'],50)
+    self.assertEqual(saved['details']['pricing']['total'],{'he':150,'en':36,'de':43,'pl':188,'cs':1032}[language])
     self.assertEqual(saved['details']['pricing']['days'],3)
     self.assertNotIn('paymentQuote',saved);self.assertEqual(saved['status'],'pending-owner-approval')
  def test_public_price_version_or_currency_mismatch_is_rejected_before_write(self):
   import uuid
   url=self.dates_endpoint()
-  request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':'en','consent':True,'website':'','arrival':'2028-02-28','departure':'2028-03-01','days':3,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[],'currency':'GBP','pricingVersion':'2026-12-02-50ils-v1'}
+  request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':'en','consent':True,'website':'','arrival':'2028-02-28','departure':'2028-03-01','days':3,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[],'currency':'GBP','pricingVersion':'2026-12-03-50ils-total-v2'}
   for field,bad in [('currency','ILS'),('currency','USD'),('pricingVersion','old')]:
    with self.subTest(field=field,bad=bad):
     changed={**request,field:bad};before=list((self.queue/'requests').glob('*.json'))

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/request-approval.php';
+require_once __DIR__.'/../trip-requests/pricing.php';
 
 // Payment credentials, quotes and provider receipts stay outside the document root.
 function mapPayDir(string $private): string {
@@ -132,7 +133,17 @@ function mapPayQuote(string $private,string $actor,array $input): array {
         if(!mapPayCanQuote($private,$r))throw new InvalidArgumentException('A current request that has not entered preparation is required. Approval to prepare is a separate step after payment.');
         if(isset($r['paymentQuote']))throw new InvalidArgumentException('This request already has a quote. Cancel its unpaid quote before replacing it.');
         $lang=$r['details']['language']??'';if(!in_array($lang,['he','en','pl','de','cs'],true))throw new InvalidArgumentException('Original customer language required.');
-        $q=['version'=>1,'id'=>bin2hex(random_bytes(16)),'reference'=>$ref,'language'=>$lang,'createdAt'=>gmdate('c'),'createdBy'=>$actor,'expiresAt'=>time()+$days*86400,'prices'=>$prices,'terms'=>$terms,'merchantId'=>$c['merchant_id'],'mode'=>$c['mode'],'state'=>'offered'];
+        // Only new proposals use the current dated policy. Stored quotes are never recalculated.
+        $planningDays=$r['details']['days']??null;
+        if(!is_int($planningDays)||$planningDays<1||$planningDays>10)throw new InvalidArgumentException('Confirm 1–10 planning days before creating a proposal.');
+        $lockedPrices=[];
+        foreach($prices as $currency=>$amount){
+            $price=tripRequestCurrencyPrice($currency,$planningDays);
+            if(mapPayAmount((string)$price['total'],$currency)!==$amount)throw new InvalidArgumentException('The total must equal ILS 50 times planning days, converted and rounded up once. Refresh the proposal form.');
+            $lockedPrices[$currency]=$price;
+        }
+        $terms['delivery']=tripRequestDelivery($lang);
+        $q=['version'=>1,'pricing'=>$lockedPrices,'deliveryPolicy'=>['version'=>'24h-after-payment-and-details-v1','hours'=>24,'startsAfter'=>['confirmed-payment','all-required-planning-details']],'id'=>bin2hex(random_bytes(16)),'reference'=>$ref,'language'=>$lang,'createdAt'=>gmdate('c'),'createdBy'=>$actor,'expiresAt'=>time()+$days*86400,'prices'=>$prices,'terms'=>$terms,'merchantId'=>$c['merchant_id'],'mode'=>$c['mode'],'state'=>'offered'];
         mapPaySave($private,$q);$r['paymentQuote']=$q['id'];$r['status']='awaiting-customer-acceptance';approvalSave($found['path'],$r);return $q;
     });
 }

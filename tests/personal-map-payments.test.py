@@ -14,6 +14,8 @@ class Payments(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
   m.Approval.setUpClass.__func__(cls)
+  (cls.root/'public/trip-requests').mkdir(exist_ok=True)
+  shutil.copy(m.m.module.ROOT/'bluehost-api/public/trip-requests/pricing.php',cls.root/'public/trip-requests/pricing.php')
   path=cls.root/'public/personal-trips/payments.php';s=path.read_text()
   start=s.index('function mapPayApi(');end=s.index('\nfunction mapPayToken(',start)
   # Replace only the network adapter in the isolated test copy. Production has fixed PayPal HTTPS origins.
@@ -52,6 +54,7 @@ class Payments(unittest.TestCase):
    except Exception:time.sleep(.1)
  def setUp(self):
   m.Approval.setUp(self)
+  request=json.loads(self.path.read_text());request['details']['days']=3;self.path.write_text(json.dumps(request))
   shutil.rmtree(self.private/'payments',ignore_errors=True)
   self.cfg={'enabled':True,'mode':'live','client_id':'synthetic-client-id-long-enough','client_secret':'synthetic-secret-long-enough','merchant_id':'MERCHANT12345','webhook_id':'WEBHOOK12345'}
   (self.private/'payments-config.php').write_text('<?php return '+self.php_array(self.cfg)+';')
@@ -62,12 +65,38 @@ class Payments(unittest.TestCase):
  def pay(self,action,**kw):return self.req(self.client,'?action='+action,urlencode({'csrf':self.csrf,**kw}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
  def quote(self):
   if not (self.private/'payments/policy.json').exists():self.assertEqual(self.pay('pay-activate')[0],200)
-  args={'reference':self.ref,'prices':'EUR 50\nPLN 220.00\nILS 200.00','scope':'Synthetic planning scope','delivery':'Synthetic delivery and revisions','cancellation':'Synthetic cancellation and refund terms','validDays':'2','termsLanguageConfirmed':'1'}
+  args={'reference':self.ref,'prices':'EUR 43\nPLN 188.00\nILS 150.00','scope':'Synthetic planning scope','delivery':'Synthetic delivery and revisions','cancellation':'Synthetic cancellation and refund terms','validDays':'2','termsLanguageConfirmed':'1'}
   result=self.pay('pay-create',**args);self.assertEqual(result[0],200,result[1])
   active=json.loads(self.path.read_text())['paymentQuote']
   q=json.loads((self.private/'payments/quotes'/f'{active}.json').read_text())
   body=self.get('?action=pay-owner')[1].decode();token=re.search(r'action=pay-quote&amp;token=('+q['id']+r'\.[a-f0-9]+)',body)[1]
   self.q=q;self.token=token;return q
+ def test_new_quote_locks_full_total_rate_and_24h_terms_without_altering_existing_quote(self):
+  q=self.quote()
+  self.assertEqual(q['prices'],{'EUR':'43.00','PLN':'188.00','ILS':'150.00'})
+  self.assertEqual(q['pricing']['EUR']['baseTotalILS'],150)
+  self.assertEqual(q['pricing']['EUR']['rateDenominator'],353700)
+  self.assertEqual(q['pricing']['EUR']['rounding'],'ceil-total-whole-unit')
+  self.assertEqual(q['deliveryPolicy']['hours'],24)
+  self.assertIn('confirmed payment',q['terms']['delivery'])
+  self.assertIn('all required planning details',q['terms']['delivery'])
+  # Existing stored proposals remain authoritative even after a later pricing deployment.
+  path=self.private/'payments/quotes'/f'{q["id"]}.json'
+  legacy=dict(q);legacy.pop('pricing');legacy.pop('deliveryPolicy')
+  legacy['prices']={'GBP':'36.00'};legacy['terms']=dict(q['terms'],delivery='Existing agreed delivery before arrival')
+  path.write_text(json.dumps(legacy));before=path.read_bytes()
+  body=self.get('?action=pay-quote&token='+self.token)[1].decode()
+  self.assertIn('Existing agreed delivery before arrival',body)
+  self.assertNotIn('within 24 hours',body)
+  self.assertEqual(path.read_bytes(),before)
+ def test_new_quote_rejects_daily_rounded_or_forged_total_without_creating_quote(self):
+  self.assertEqual(self.pay('pay-activate')[0],200)
+  for prices in ['EUR 45','GBP 1','PLN 189','ILS 149']:
+   with self.subTest(prices=prices):
+    result=self.pay('pay-create',reference=self.ref,prices=prices,scope='Synthetic scope',delivery='Synthetic delivery',cancellation='Synthetic terms',validDays='2',termsLanguageConfirmed='1')
+    self.assertEqual(result[0],409)
+    self.assertNotIn('paymentQuote',json.loads(self.path.read_text()))
+  self.assertFalse(any(call[1]=='/v2/checkout/orders' for call in json.loads((self.root/'provider.json').read_text())['calls']))
  def new_customer(self):
   self.client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
   status,body,_=self.get('?action=pay-quote&token='+self.token);self.assertEqual(status,200)
@@ -171,7 +200,7 @@ class Payments(unittest.TestCase):
   self.assertEqual(self.pay('pay-accept',token=self.token,accept='0',currency='EUR')[0],409)
   self.accept('PLN');self.assertEqual(self.pay('pay-accept',token=self.token,accept='1',currency='EUR')[0],409)
   self.assertEqual(self.order(),'TESTORDER12345')
-  self.assertEqual(json.loads((self.root/'provider.json').read_text())['order']['purchase_units'][0]['amount'],{'currency_code':'PLN','value':'220.00'})
+  self.assertEqual(json.loads((self.root/'provider.json').read_text())['order']['purchase_units'][0]['amount'],{'currency_code':'PLN','value':'188.00'})
  def test_forged_token_bad_csrf_and_customer_owner_actions_rejected(self):
   self.quote();self.new_customer()
   self.assertEqual(self.pay('pay-accept',token=self.token[:-1]+'z',accept='1',currency='EUR')[0],409)
@@ -243,7 +272,7 @@ class Payments(unittest.TestCase):
  def test_client_cannot_mark_itself_paid_or_substitute_an_order(self):
   self.quote();self.new_customer()
   self.assertEqual(self.pay('pay-accept',token=self.token,accept='1',currency='EUR',state='paid',amount='1')[0],200)
-  self.assertEqual(self.qread()['state'],'accepted');self.assertEqual(self.qread()['prices']['EUR'],'50.00')
+  self.assertEqual(self.qread()['state'],'accepted');self.assertEqual(self.qread()['prices']['EUR'],'43.00')
   self.order();self.assertEqual(self.pay('pay-capture',token=self.token,orderId='ANOTHERORDER123')[0],409)
   self.assertNotIn('captures',json.loads((self.root/'provider.json').read_text()))
  def unapprove(self):
@@ -256,7 +285,7 @@ class Payments(unittest.TestCase):
   self.assertEqual(self.prep()[0],409) # payment does not grant preparation or access
   page=self.get('?action=requests')[1]
   self.assertIn(b'Paid and verified',page);self.assertIn(b'Paid \xc2\xb7 awaiting your approval',page)
-  self.assertIn(b'EUR 50.00',page)
+  self.assertIn(b'EUR 43.00',page)
   self.assertEqual(self.post('request-decision',decision='approved')[0],200)
   self.assertEqual(self.post('request-start')[0],200)
  def test_unpaid_standard_approval_is_rejected_without_request_writes(self):
