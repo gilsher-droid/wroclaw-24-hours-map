@@ -97,6 +97,29 @@ class Payments(unittest.TestCase):
     self.assertEqual(result[0],409)
     self.assertNotIn('paymentQuote',json.loads(self.path.read_text()))
   self.assertFalse(any(call[1]=='/v2/checkout/orders' for call in json.loads((self.root/'provider.json').read_text())['calls']))
+ def special_quote_args(self,**changes):
+  return {'reference':self.ref,'prices':'GBP 36','specialPrices':'GBP 5.00','specialPriceConfirmed':'1','specialPriceReason':'Synthetic owner instruction: special total GBP 5 for this request','scope':'Synthetic special-price map scope','delivery':'Synthetic delivery','cancellation':'Synthetic written cancellation terms','validDays':'2','termsLanguageConfirmed':'1',**changes}
+ def test_special_price_is_audited_and_checkout_uses_the_exact_approved_total(self):
+  self.assertEqual(self.pay('pay-activate')[0],200)
+  result=self.pay('pay-create',**self.special_quote_args());self.assertEqual(result[0],200,result[1])
+  active=json.loads(self.path.read_text())['paymentQuote'];self.q=json.loads((self.private/'payments/quotes'/f'{active}.json').read_text())
+  body=self.get('?action=pay-owner')[1].decode();self.token=re.search(r'action=pay-quote&amp;token=('+self.q['id']+r'\.[a-f0-9]+)',body)[1]
+  self.assertEqual(self.q['prices'],{'GBP':'5.00'})
+  audit=self.q['priceOverride'];self.assertEqual(audit['approvedBy'],self.key('owner'));self.assertEqual(audit['quotedPrices'],{'GBP':'5.00'});self.assertEqual(audit['standardPricing']['GBP']['total'],36)
+  self.assertIn('Synthetic owner instruction',audit['reason']);self.assertIn('within 24 hours',self.q['terms']['delivery'])
+  self.assertFalse(any(c[1]=='/v2/checkout/orders' for c in json.loads((self.root/'provider.json').read_text())['calls']))
+  self.new_customer();self.assertIn(b'5.00',self.get('?action=pay-quote&token='+self.token)[1]);self.accept('GBP');self.order()
+  self.assertEqual(json.loads((self.root/'provider.json').read_text())['order']['purchase_units'][0]['amount'],{'currency_code':'GBP','value':'5.00'})
+  self.assertNotIn('production',json.loads(self.path.read_text()))
+ def test_special_price_requires_confirmation_reason_correct_currency_and_positive_amount(self):
+  self.assertEqual(self.pay('pay-activate')[0],200)
+  for change in [{'specialPriceConfirmed':'0'},{'specialPriceReason':''},{'specialPriceReason':'short'},{'specialPrices':'EUR 5.00'},{'specialPrices':'GBP 0'},{'specialPrices':'GBP -5'},{'specialPrices':'GBP 5\nEUR 5'},{'csrf':'bad'}]:
+   with self.subTest(change=change):
+    before=self.path.read_bytes();result=self.pay('pay-create',**self.special_quote_args(**change));self.assertIn(result[0],[403,409]);self.assertEqual(self.path.read_bytes(),before)
+  self.assertFalse(list((self.private/'payments/quotes').glob('*.json')))
+ def test_customer_cannot_create_special_price_proposals(self):
+  self.assertEqual(self.pay('pay-activate')[0],200);self.csrf=self.login(self.client,'alice')
+  self.assertEqual(self.pay('pay-create',**self.special_quote_args())[0],403);self.assertNotIn('paymentQuote',json.loads(self.path.read_text()))
  def new_customer(self):
   self.client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
   status,body,_=self.get('?action=pay-quote&token='+self.token);self.assertEqual(status,200)

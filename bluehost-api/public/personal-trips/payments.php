@@ -118,7 +118,12 @@ function mapPayStatusHtml(string $private,array $r,string $returnTo='requests'):
 }
 function mapPayQuote(string $private,string $actor,array $input): array {
     $ref=(string)($input['reference']??'');$prices=[];
-    foreach(preg_split('/[\r\n]+/',trim((string)($input['prices']??''))) as $line){
+    $special=($input['specialPriceConfirmed']??'')==='1';
+    $specialPrices=trim((string)($input['specialPrices']??''));
+    $specialReason=trim((string)($input['specialPriceReason']??''));
+    if(!$special&&($specialPrices!==''||$specialReason!==''))throw new InvalidArgumentException('Confirm the special price before creating this proposal.');
+    if($special&&($specialPrices===''||strlen($specialReason)<6||strlen($specialReason)>1000||!preg_match('/^[a-f0-9]{64}$/D',$actor)))throw new InvalidArgumentException('A documented owner approval and reason are required for a special price.');
+    foreach(preg_split('/[\r\n]+/',trim($special?$specialPrices:(string)($input['prices']??''))) as $line){
         if(!preg_match('/^([A-Z]{3})\s+([0-9.]+)$/D',trim($line),$m))throw new InvalidArgumentException('Enter one price per line, for example EUR 50.00.');
         if(isset($prices[$m[1]]))throw new InvalidArgumentException('List each currency once.');
         $prices[$m[1]]=mapPayAmount($m[2],$m[1]);
@@ -128,7 +133,7 @@ function mapPayQuote(string $private,string $actor,array $input): array {
     }
     $days=filter_var($input['validDays']??null,FILTER_VALIDATE_INT);if(!$days||$days<1||$days>2)throw new InvalidArgumentException('Choose a validity of 1 or 2 days; unpaid requests expire after 48 hours from verified delivery.');
     $c=mapPayConfig($private);if(!mapPayReady($c)||!approvalRead(mapPayDir($private).'/policy.json'))throw new InvalidArgumentException('Activate the verified payment account first.');
-    return approvalLocked($private,function()use($private,$actor,$ref,$prices,$terms,$days,$c){
+    return approvalLocked($private,function()use($private,$actor,$ref,$prices,$terms,$days,$c,$special,$specialReason){
         $found=approvalFind($private,$ref);$r=$found['record']??[];
         if(!mapPayCanQuote($private,$r))throw new InvalidArgumentException('A current request that has not entered preparation is required. Approval to prepare is a separate step after payment.');
         if(isset($r['paymentQuote']))throw new InvalidArgumentException('This request already has a quote. Cancel its unpaid quote before replacing it.');
@@ -136,14 +141,16 @@ function mapPayQuote(string $private,string $actor,array $input): array {
         // Only new proposals use the current dated policy. Stored quotes are never recalculated.
         $planningDays=$r['details']['days']??null;
         if(!is_int($planningDays)||$planningDays<1||$planningDays>10)throw new InvalidArgumentException('Confirm 1–10 planning days before creating a proposal.');
+        if($special&&(count($prices)!==1||!isset($prices[tripRequestPrice($lang,$planningDays)['currency']])))throw new InvalidArgumentException('A special price must use the original request currency only.');
         $lockedPrices=[];
         foreach($prices as $currency=>$amount){
             $price=tripRequestCurrencyPrice($currency,$planningDays);
-            if(mapPayAmount((string)$price['total'],$currency)!==$amount)throw new InvalidArgumentException('The total must equal ILS 50 times planning days, converted and rounded up once. Refresh the proposal form.');
+            if(!$special&&mapPayAmount((string)$price['total'],$currency)!==$amount)throw new InvalidArgumentException('The total must equal ILS 50 times planning days, converted and rounded up once. Refresh the proposal form.');
             $lockedPrices[$currency]=$price;
         }
         $terms['delivery']=tripRequestDelivery($lang);
         $q=['version'=>1,'pricing'=>$lockedPrices,'deliveryPolicy'=>['version'=>'24h-after-payment-and-details-v1','hours'=>24,'startsAfter'=>['confirmed-payment','all-required-planning-details']],'id'=>bin2hex(random_bytes(16)),'reference'=>$ref,'language'=>$lang,'createdAt'=>gmdate('c'),'createdBy'=>$actor,'expiresAt'=>time()+$days*86400,'prices'=>$prices,'terms'=>$terms,'merchantId'=>$c['merchant_id'],'mode'=>$c['mode'],'state'=>'offered'];
+        if($special)$q['priceOverride']=['version'=>1,'approvedBy'=>$actor,'approvedAt'=>$q['createdAt'],'reason'=>$specialReason,'standardPricing'=>$lockedPrices,'quotedPrices'=>$prices];
         mapPaySave($private,$q);$r['paymentQuote']=$q['id'];$r['status']='awaiting-customer-acceptance';approvalSave($found['path'],$r);return $q;
     });
 }
