@@ -189,6 +189,17 @@ class Approval(unittest.TestCase):
     self.assertEqual(saved['details']['pricing']['total'],{'he':150,'en':36,'de':43,'pl':188,'cs':1032}[language])
     self.assertEqual(saved['details']['pricing']['days'],3)
     self.assertNotIn('paymentQuote',saved);self.assertEqual(saved['status'],'pending-owner-approval')
+ def test_known_preupdate_tab_is_an_inquiry_with_current_server_price_not_legacy_estimate(self):
+  import uuid
+  url=self.dates_endpoint()
+  request={'requestId':str(uuid.uuid4()),'name':'Synthetic visitor','email':'synthetic@example.invalid','language':'de','consent':True,'website':'','arrival':'2028-02-28','departure':'2028-03-01','days':3,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[],'currency':'EUR','pricingVersion':'2026-12-02-50ils-v1','price':45}
+  status,body=self.submit_dates(url,request);self.assertEqual(status,201)
+  saved=json.loads((self.queue/'requests'/(request['requestId']+'.json')).read_text())
+  self.assertEqual(saved['details']['pricing']['version'],'2026-12-03-50ils-total-v2')
+  self.assertEqual(saved['details']['pricing']['baseTotalILS'],150)
+  self.assertEqual(saved['details']['pricing']['total'],43)
+  self.assertNotIn('paymentQuote',saved);self.assertEqual(saved['status'],'pending-owner-approval')
+  self.assertNotIn('approval',saved);self.assertNotIn('production',saved)
  def test_public_price_version_or_currency_mismatch_is_rejected_before_write(self):
   import uuid
   url=self.dates_endpoint()

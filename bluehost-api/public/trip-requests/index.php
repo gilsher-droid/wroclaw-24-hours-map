@@ -66,7 +66,10 @@ $currency=value($input,'currency',3);
 $days=filter_var($input['days']??null,FILTER_VALIDATE_INT);
 if($days!==false&&$days!==null&&$days>10)reply(['accepted'=>false,'code'=>'daysLimit','maxTravelDays'=>10],422);
 $planningDays=number($input,'days',1,10);$price=tripRequestPrice($language,$planningDays);
-if(($currency!==''&&$currency!==$price['currency'])||(isset($input['pricingVersion'])&&$input['pricingVersion']!==TRIP_REQUEST_PRICING_VERSION))reply(['accepted'=>false,'code'=>'pricingChanged'],409);
+// A pre-update tab can submit an inquiry, never a charge or binding proposal.
+// Always compute and store the current total; never trust its displayed legacy estimate.
+$acceptedPricingVersions=[TRIP_REQUEST_PRICING_VERSION,'2026-12-02-50ils-v1'];
+if(($currency!==''&&$currency!==$price['currency'])||(isset($input['pricingVersion'])&&!in_array($input['pricingVersion'],$acceptedPricingVersions,true)))reply(['accepted'=>false,'code'=>'pricingChanged'],409);
 $details=['name'=>$name,'email'=>$email,'language'=>$language,'arrival'=>$arrival,'departure'=>$departure,'days'=>$planningDays,'adults'=>number($input,'adults',1,20),'children'=>number($input,'children',0,20),'base'=>value($input,'base',400),'transport'=>$transport,'pace'=>$pace,'budget'=>$budget,'interests'=>array_values(array_unique($interests)),'preferences'=>value($input,'preferences',4800),'notes'=>value($input,'notes',6400),'consent'=>true,'consentVersion'=>'2026-10-17'];
 $details['currency']=$price['currency'];$details['pricing']=$price;
 try {
