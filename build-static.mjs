@@ -141,8 +141,9 @@ await versionNearbyAssets(root,client);
 // retained in source control for reversibility, but are not shipped publicly.
 
 for (const file of ["map.html", "premium.html", "moshe.html", "lifestyle.html", "excursions.html", "cultural.html", "guides.html"]) {
-  const html = await readFile(resolve(root, file), "utf8");
-  const scripts = await Promise.all(["/analytics.js", "/analytics-config.js", "/place-telemetry.js", "/consent.js", "/data/place-visit-updates.js", "/place-visit-updates.js", "/place-panel.js", "/place-panel-copy.js", "/map-tiles.js", "/place-popup-photo.js", "/place-ai-model.js", "/place-ai.js", "/site-actions.js", "/guide-map.js", "/guide-map-model.js", "/data/guide-map-places.js", "/popup-viewport.js", "/data/locations.js", "/data/moshe-route.js", "/data/lifestyle-places.js", "/data/cultural-places.js", "/data/canonical-experiences.js", "/cultural.js", "/data/place-catalog.js", "/data/youtube-video-hosting.js", "/youtube-video.js", "/guide-video.js", "/data/location-media.js", "/data/premium-route.js", "/app.js", "/premium.js", "/lifestyle.js", "/excursions.js"].map(async (url) => [url, await readFile(resolve(root, url.slice(1)))]));
+  let html = await readFile(resolve(root, file), "utf8");
+  if (["guides.html", "excursions.html"].includes(file)) html = html.replace(/<\/head\s*>/i, '<script src="/public-page-seo.js" data-public-page-seo></script></head>');
+  const scripts = await Promise.all(["/public-page-seo.js", "/analytics.js", "/analytics-config.js", "/place-telemetry.js", "/consent.js", "/data/place-visit-updates.js", "/place-visit-updates.js", "/place-panel.js", "/place-panel-copy.js", "/map-tiles.js", "/place-popup-photo.js", "/place-ai-model.js", "/place-ai.js", "/site-actions.js", "/guide-map.js", "/guide-map-model.js", "/data/guide-map-places.js", "/popup-viewport.js", "/data/locations.js", "/data/moshe-route.js", "/data/lifestyle-places.js", "/data/cultural-places.js", "/data/canonical-experiences.js", "/cultural.js", "/data/place-catalog.js", "/data/youtube-video-hosting.js", "/youtube-video.js", "/guide-video.js", "/data/location-media.js", "/data/premium-route.js", "/app.js", "/premium.js", "/lifestyle.js", "/excursions.js"].map(async (url) => [url, await readFile(resolve(root, url.slice(1)))]));
   await writeFile(resolve(interactiveMaps, file), versionScriptUrls(html, scripts));
 }
 
