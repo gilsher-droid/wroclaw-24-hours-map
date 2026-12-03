@@ -8,6 +8,8 @@ class PrivateAlbum(unittest.TestCase):
   if not PHP: raise RuntimeError('PHP 8.1+ required; privacy tests must not be skipped')
   cls.tmp=tempfile.TemporaryDirectory(); cls.root=pathlib.Path(cls.tmp.name)
   shutil.copytree(ROOT/'bluehost-api/public/personal-trips',cls.root/'public/personal-trips')
+  (cls.root/'public/trip-requests').mkdir()
+  shutil.copy(ROOT/'bluehost-api/public/trip-requests/pricing.php',cls.root/'public/trip-requests/pricing.php')
   private=cls.root/'personal-trips-private';cls.private=private
   for f in ['sessions','users','routes','rate']: (private/f).mkdir(parents=True,exist_ok=True)
   (private/'server-key').write_text('synthetic-test-key-only')

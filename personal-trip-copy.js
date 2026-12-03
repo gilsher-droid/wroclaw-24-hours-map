@@ -32,7 +32,7 @@ window.WROC_PERSONAL_COPY = {
     "process2": "מסכמים הצעה",
     "process2text": "מקבלים הצעה עם סכום כולל במטבע שסוכם, היקף ומועד מסירה, וקישור פרטי לתשלום בפייפאל. מאשרים את ההצעה ומשלמים לפני תחילת ההכנה.",
     "process3": "מקבלים מסלול ומפה",
-    "process3text": "תוכנית אישית וסבב התאמות אחד, בהתאם להצעה שאושרה.",
+    "process3text": "המפה הדיגיטלית מוכנה ידנית ונשלחת בתוך 24 שעות מקבלת תשלום מאומת וכל פרטי התכנון הדרושים. סבב התאמות אחד כלול.",
     "scopeNote": "השירות הוא תכנון טיול עצמאי. רכישת כרטיסים, הזמנות, תחבורה וליווי בשטח אינם כלולים אלא אם סוכמו במפורש.",
     "requestLabel": "הטיול הבא מתחיל כאן",
     "requestTitle": "ספרו לנו איך אתם אוהבים לטייל.",
@@ -109,7 +109,7 @@ window.WROC_PERSONAL_COPY = {
     "priceTitle": "מחיר תכנון המפה",
     "dailyPrice": "ליום תכנון",
     "planningTotal": "סה״כ לתכנון",
-    "priceNote": "המחיר הוא למפה משותפת אחת. אין חיוב בשליחת הבקשה.",
+    "priceNote": "50 ש״ח כפול מספר ימי התכנון. הסכום הכולל מומר למטבע המוצג ומעוגל פעם אחת כלפי מעלה ליחידה שלמה, לפי שערי הבנק המרכזי האירופי מ־2026-12-03. המחיר למפה משותפת אחת. אין חיוב בשליחת הבקשה.",
     "pricingChanged": "המחיר עודכן. רעננו את העמוד ובדקו את הסכום לפני שליחת הבקשה."
   },
   "en": {
@@ -145,7 +145,7 @@ window.WROC_PERSONAL_COPY = {
     "process2": "Agree on a proposal",
     "process2text": "Receive a proposal with a final total in the agreed currency, scope, delivery date and a private PayPal payment link. Accept the proposal and pay before preparation starts.",
     "process3": "Receive your itinerary and map",
-    "process3text": "A personal plan and one round of adjustments, as set out in your approved proposal.",
+    "process3text": "Your digital map is prepared manually and sent within 24 hours after confirmed payment and receipt of all required planning details. One round of adjustments is included.",
     "scopeNote": "This is planning for an independent trip. Tickets, reservations, transport and in-person guiding are included only if explicitly agreed.",
     "requestLabel": "Your next trip starts here",
     "requestTitle": "How do you like to travel?",
@@ -222,7 +222,7 @@ window.WROC_PERSONAL_COPY = {
     "priceTitle": "Map planning price",
     "dailyPrice": "Per planning day",
     "planningTotal": "Planning total",
-    "priceNote": "The price is for one shared map. Submitting this request does not charge you.",
+    "priceNote": "ILS 50 × planning days. The complete total is converted and rounded up once to a whole currency unit using ECB reference rates dated 2026-12-03. Price is for one shared map. Submitting a request does not charge you.",
     "pricingChanged": "The price has changed. Refresh the page and review the total before submitting."
   },
   "pl": {
@@ -258,7 +258,7 @@ window.WROC_PERSONAL_COPY = {
     "process2": "Ustalamy ofertę",
     "process2text": "Otrzymasz ofertę z łączną ceną w uzgodnionej walucie, zakresem, terminem realizacji i prywatnym linkiem do płatności PayPal. Przygotowanie rozpocznie się po akceptacji i płatności.",
     "process3": "Otrzymujesz trasę i mapę",
-    "process3text": "Osobisty plan i jedna runda poprawek zgodnie z zaakceptowaną ofertą.",
+    "process3text": "Mapa cyfrowa jest przygotowywana ręcznie i wysyłana w ciągu 24 godzin od potwierdzenia płatności i otrzymania wszystkich niezbędnych informacji. Jedna runda poprawek jest wliczona.",
     "scopeNote": "To planowanie samodzielnej podróży. Bilety, rezerwacje, transport i przewodnik na miejscu są uwzględniane tylko po wyraźnym uzgodnieniu.",
     "requestLabel": "Tutaj zaczyna się Twoja podróż",
     "requestTitle": "Jak lubisz podróżować?",
@@ -335,7 +335,7 @@ window.WROC_PERSONAL_COPY = {
     "priceTitle": "Cena przygotowania mapy",
     "dailyPrice": "Za dzień planowania",
     "planningTotal": "Łączna cena planowania",
-    "priceNote": "Cena dotyczy jednej wspólnej mapy. Wysłanie zapytania nie powoduje obciążenia płatnością.",
+    "priceNote": "50 ILS × liczba dni planowania. Cała kwota jest przeliczana i jednokrotnie zaokrąglana w górę do pełnej jednostki waluty według kursów EBC z 2026-12-03. Cena dotyczy jednej wspólnej mapy. Wysłanie zapytania nie powoduje obciążenia.",
     "pricingChanged": "Cena uległa zmianie. Odśwież stronę i sprawdź kwotę przed wysłaniem zapytania."
   },
   "de": {
@@ -371,7 +371,7 @@ window.WROC_PERSONAL_COPY = {
     "process2": "Angebot gemeinsam abstimmen",
     "process2text": "Ihr erhaltet ein Angebot mit Gesamtpreis in der vereinbarten Währung, Leistungsumfang, Liefertermin und privatem PayPal-Zahlungslink. Die Vorbereitung beginnt nach Annahme und Zahlung.",
     "process3": "Route und Karte erhalten",
-    "process3text": "Ein persönlicher Plan mit einer Anpassungsrunde gemäß Ihrem bestätigten Angebot.",
+    "process3text": "Ihre digitale Karte wird von Hand erstellt und innerhalb von 24 Stunden nach bestätigtem Zahlungseingang und Erhalt aller erforderlichen Planungsangaben versendet. Eine Anpassungsrunde ist enthalten.",
     "scopeNote": "Dies ist die Planung einer selbstständigen Reise. Tickets, Reservierungen, Transport und Begleitung vor Ort sind nur bei ausdrücklicher Vereinbarung enthalten.",
     "requestLabel": "Hier beginnt Ihre nächste Reise",
     "requestTitle": "Wie reisen Sie am liebsten?",
@@ -448,7 +448,7 @@ window.WROC_PERSONAL_COPY = {
     "priceTitle": "Preis für die Kartenplanung",
     "dailyPrice": "Pro geplantem Reisetag",
     "planningTotal": "Gesamtpreis der Planung",
-    "priceNote": "Der Preis gilt für eine gemeinsame Karte. Beim Absenden der Anfrage erfolgt keine Abbuchung.",
+    "priceNote": "50 ILS × Planungstage. Der Gesamtbetrag wird umgerechnet und einmal auf eine ganze Währungseinheit aufgerundet, anhand der EZB-Referenzkurse vom 2026-12-03. Preis für eine gemeinsame Karte. Die Anfrage löst keine Zahlung aus.",
     "pricingChanged": "Der Preis hat sich geändert. Laden Sie die Seite neu und prüfen Sie den Gesamtbetrag vor dem Absenden."
   },
   "cs": {
@@ -484,7 +484,7 @@ window.WROC_PERSONAL_COPY = {
     "process2": "Dohodneme nabídku",
     "process2text": "Dostanete nabídku s celkovou cenou v dohodnuté měně, rozsahem, termínem dodání a soukromým odkazem na platbu PayPal. Příprava začne po přijetí nabídky a platbě.",
     "process3": "Dostanete plán a mapu",
-    "process3text": "Osobní plán a jedno kolo úprav podle schválené nabídky.",
+    "process3text": "Digitální mapa je připravena ručně a odeslána do 24 hodin od potvrzení platby a obdržení všech potřebných údajů. Jedno kolo úprav je zahrnuto.",
     "scopeNote": "Jde o plánování samostatného výletu. Vstupenky, rezervace, doprava a osobní průvodce jsou zahrnuty pouze po výslovné dohodě.",
     "requestLabel": "Tady začíná váš další výlet",
     "requestTitle": "Jak rádi cestujete?",
@@ -561,7 +561,7 @@ window.WROC_PERSONAL_COPY = {
     "priceTitle": "Cena přípravy mapy",
     "dailyPrice": "Za plánovaný den",
     "planningTotal": "Celková cena plánování",
-    "priceNote": "Cena platí za jednu společnou mapu. Odesláním žádosti vám nebude nic účtováno.",
+    "priceNote": "50 ILS × počet plánovaných dnů. Celková částka se přepočítá a jednou zaokrouhlí nahoru na celou měnovou jednotku podle referenčních kurzů ECB ze dne 2026-12-03. Cena platí pro jednu společnou mapu. Odeslání žádosti není zpoplatněno.",
     "pricingChanged": "Cena se změnila. Obnovte stránku a před odesláním zkontrolujte celkovou částku."
   }
 };
