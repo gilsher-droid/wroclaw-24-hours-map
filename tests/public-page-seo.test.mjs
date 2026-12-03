@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile, mkdtemp, writeFile } from "node:fs/promises";
+import { readFile, mkdtemp, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import vm from "node:vm";
@@ -44,7 +44,7 @@ test("all reported public routes have one same-language canonical, matching the 
     assert.equal(state.context.location.href, href, "visitor navigation and attribution remain untouched");
     assert.equal(state.elements.filter(x => x.attributes.rel === "canonical").length, 1);
     assert.deepEqual(sitemapUrlsFor(route === "/" ? "index.html" : route.slice(1), '<head><script data-public-page-seo src="/public-page-seo.js?v=hash"></script></head>'),
-      languages.map(code => `https://wroc-love.com${route}${code === "he" ? "" : `?lang=${code}`}`));
+      route === "/experiences.html" ? [] : languages.map(code => `https://wroc-love.com${route}${code === "he" ? "" : `?lang=${code}`}`));
   }
 });
 
@@ -151,7 +151,7 @@ test("the three actual page heads opt in and their metadata script is shipped an
   assert.match(build, /"\/public-page-seo\.js"/);
 });
 
-test("built sitemap includes all fifteen public canonical variants and no selected-card URLs", async () => {
+test("built sitemap excludes the redirecting experience index and retains ten home/map variants", async () => {
   const root = await mkdtemp(join(tmpdir(), "wroc-public-seo-"));
   // Temp fixtures contain only these small public HTML files.
   try {
@@ -159,13 +159,77 @@ test("built sitemap includes all fifteen public canonical variants and no select
       await writeFile(join(root, file), await readFile(new URL(`../${file}`, import.meta.url), "utf8"));
     }
     const urls = await generateSitemap(root);
-    assert.equal(urls.length, 15);
-    assert.equal(new Set(urls).size, 15);
+    assert.equal(urls.length, 10);
+    assert.equal(new Set(urls).size, 10);
     assert.ok(urls.includes("https://wroc-love.com/nearby.html?lang=en"));
-    assert.ok(urls.includes("https://wroc-love.com/experiences.html"));
+    assert.ok(!urls.includes("https://wroc-love.com/experiences.html"));
     assert.ok(urls.every(url => !/experience=|place=|utm_|#/.test(url)));
   } finally {
     const { rm } = await import("node:fs/promises");
     await rm(root, { recursive: true, force: true });
   }
+});
+
+
+test("real experience stories keep distinct canonical IDs and reciprocal same-story languages", () => {
+  for (const id of ["wroclaw-history-trail", "wroclaw-prague-public-transport", "ostrow-tumski-lamplighter"]) {
+    const original = `https://wroc-love.com/experiences.html?lang=pl&experience=${id}&utm_source=facebook#experience-gallery`;
+    const state = page(original);
+    state.context.window.WROC_HOME_EXPERIENCES = [{ id }];
+    state.context.document.documentElement = { lang: "pl" };
+    state.handlers.get("DOMContentLoaded")();
+    assert.equal(canonical(state), `https://wroc-love.com/experiences.html?lang=pl&experience=${id}`);
+    for (const language of languages) assert.equal(state.head.querySelector(`link[rel="alternate"][hreflang="${language}"]`).attributes.href,
+      `https://wroc-love.com/experiences.html?${language === "he" ? "" : `lang=${language}&`}experience=${id}`);
+    assert.equal(state.context.location.href, original);
+    state.context.location.search = `?lang=en&experience=${id}&utm_source=facebook`;
+    state.handlers.get("wroc-language-change")({ detail: { language: "en" } });
+    assert.equal(canonical(state), `https://wroc-love.com/experiences.html?lang=en&experience=${id}`);
+    assert.equal(state.elements.filter(x => x.attributes.rel === "canonical").length, 1);
+  }
+});
+
+test("redirecting experience offerings name their actual map destination", () => {
+  for (const query of ["", "&experience=walk-with-our-guide", "&experience=unknown"]) {
+    const state = page("https://wroc-love.com/experiences.html?lang=en" + query);
+    state.context.window.WROC_HOME_EXPERIENCES = [{ id: "walk-with-our-guide", destinationPath: "/products/interactive-maps/guides.html" }];
+    state.context.document.documentElement = { lang: "en" };
+    state.handlers.get("DOMContentLoaded")();
+    assert.equal(canonical(state), "https://wroc-love.com/products/interactive-maps/guides.html?lang=en");
+  }
+});
+
+test("the reported extensionless nearby alias and public map pages receive canonical coverage", () => {
+  assert.equal(canonical(page("https://wroc-love.com/nearby?lang=de&utm_medium=organic&place=zoo-wroclaw")), "https://wroc-love.com/nearby.html?lang=de");
+  for (const route of ["guides", "excursions"]) for (const language of languages) {
+    const original = `https://wroc-love.com/products/interactive-maps/${route}.html?lang=${language}&utm_source=facebook&place=zoo-wroclaw`;
+    const state = page(original);
+    assert.equal(canonical(state), `https://wroc-love.com/products/interactive-maps/${route}.html${language === "he" ? "" : `?lang=${language}`}`);
+    assert.equal(state.context.location.href, original);
+  }
+  const state = page("https://wroc-love.com/products/interactive-maps/excursions.html?lang=pl&trip=wroclaw-torun-copernicus-day-trip&utm_campaign=trip");
+  state.context.window.WROC_LOWER_SILESIA_EXCURSIONS = { excursions: [{ id: "wroclaw-torun-copernicus-day-trip" }] };
+  state.context.document.documentElement = { lang: "pl" };
+  state.handlers.get("DOMContentLoaded")();
+  assert.equal(canonical(state), "https://wroc-love.com/products/interactive-maps/excursions.html?lang=pl&trip=wroclaw-torun-copernicus-day-trip");
+});
+
+test("sitemap publishes distinct stories and trips, excluding alias offerings and tracking", async () => {
+  const root = await mkdtemp(join(tmpdir(), "wroc-content-seo-"));
+  try {
+    await mkdir(join(root, "data"));
+    await mkdir(join(root, "products/interactive-maps"), { recursive: true });
+    const html = '<head><script src="/public-page-seo.js" data-public-page-seo></script></head>';
+    await writeFile(join(root, "experiences.html"), html);
+    await writeFile(join(root, "products/interactive-maps/guides.html"), html);
+    await writeFile(join(root, "products/interactive-maps/excursions.html"), html);
+    await writeFile(join(root, "data/home-experiences.js"), 'window.WROC_HOME_EXPERIENCES = [{id:"walk-with-our-guide", destinationPath:"/products/interactive-maps/guides.html"},{id:"wroclaw-prague-public-transport"}];');
+    await writeFile(join(root, "data/lower-silesia-excursions.js"), 'window.WROC_LOWER_SILESIA_EXCURSIONS = {excursions:[{id:"wroclaw-torun-copernicus-day-trip"}]};');
+    const urls = await generateSitemap(root);
+    assert.equal(urls.length, 20);
+    assert.ok(urls.includes("https://wroc-love.com/experiences.html?lang=pl&experience=wroclaw-prague-public-transport"));
+    assert.ok(urls.includes("https://wroc-love.com/products/interactive-maps/excursions.html?lang=pl&trip=wroclaw-torun-copernicus-day-trip"));
+    assert.ok(!urls.some(url => url.includes("experience=walk-with-our-guide") || /utm_|place=|#/.test(url)));
+    assert.ok(!urls.some(url => /experiences\.html(?:\?lang=[a-z]+)?$/.test(url)));
+  } finally { const { rm } = await import("node:fs/promises"); await rm(root, { recursive: true, force: true }); }
 });

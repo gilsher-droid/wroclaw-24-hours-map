@@ -1,6 +1,7 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import vm from "node:vm";
 
 export const SITE_ORIGIN = "https://wroc-love.com";
 
@@ -63,7 +64,9 @@ export function sitemapUrlsFor(file, html) {
   if (!base) return [];
   const pathname = new URL(base).pathname;
   const head = html.split(/<\/head\s*>/i)[0].replace(/<!--[\s\S]*?-->/g, "");
-  const localized = ["/", "/nearby.html", "/experiences.html"].includes(pathname)
+  // The unselected experience route redirects to the first offering, not an index.
+  if (pathname === "/experiences.html") return [];
+  const localized = ["/", "/nearby.html", "/products/interactive-maps/guides.html", "/products/interactive-maps/excursions.html"].includes(pathname)
     && /<script\b[^>]*\bdata-public-page-seo(?:\s|=|>)/i.test(head);
   if (!localized) return [base];
   return [base, ...["en", "pl", "de", "cs"].map(language => `${base}?lang=${language}`)];
@@ -86,6 +89,31 @@ export async function generateSitemap(clientDirectory) {
     }
   }
   await visit(client);
+  async function publicData(file, key) {
+    try {
+      const context = { window: {} };
+      vm.runInNewContext(await readFile(join(client, "data", file), "utf8"), context, { timeout: 1000 });
+      return context.window[key];
+    } catch (error) { if (error.code === "ENOENT") return null; throw error; }
+  }
+  const offerings = await publicData("home-experiences.js", "WROC_HOME_EXPERIENCES");
+  const trips = await publicData("lower-silesia-excursions.js", "WROC_LOWER_SILESIA_EXCURSIONS");
+  function addSelected(path, key, id) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) throw new Error("Invalid public content ID");
+    for (const language of ["he", "en", "pl", "de", "cs"]) {
+      const url = new URL(path, SITE_ORIGIN);
+      if (language !== "he") url.searchParams.set("lang", language);
+      url.searchParams.set(key, id);
+      urls.add(url.href);
+    }
+  }
+  if (offerings && await readFile(join(client, "experiences.html"), "utf8").then(html => sitemapUrlFor("experiences.html", html)).catch(() => null)) {
+    for (const item of offerings) if (!item.destinationPath) addSelected("/experiences.html", "experience", item.id);
+  }
+  const tripPath = "products/interactive-maps/excursions.html";
+  if (trips && await readFile(join(client, tripPath), "utf8").then(html => sitemapUrlFor(tripPath, html)).catch(() => null)) {
+    for (const item of trips.excursions || []) addSelected("/" + tripPath, "trip", item.id);
+  }
   const sorted = [...urls].sort();
   if (!sorted.length) throw new Error("No public pages found for sitemap");
   if (sorted.length > 50000) throw new Error("Sitemap requires splitting into an index");
