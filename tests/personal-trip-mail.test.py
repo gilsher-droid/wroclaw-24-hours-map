@@ -32,6 +32,13 @@ class DeliveryMailTests(unittest.TestCase):
                 if language != 'he':
                     self.assertFalse(any('\u0590' <= c <= '\u05ff' for c in result['body']))
 
+    def test_issued_code_is_direct_and_reference_stays_internal(self):
+        for language in ('he','en','de','cs','pl'):
+            result=mail.build_delivery_email(self.request(language), {**self.access(), 'codeMode':'issued-four-digit', 'accessCode':'5837'})
+            self.assertIn('5837',result['body']);self.assertIn('?lang='+language,result['body'])
+            self.assertNotIn(self.request(language)['reference'],result['body']);self.assertNotIn(self.request(language)['reference'],result['html'])
+            self.assertNotIn('24',result['body']);self.assertEqual(result['sender'],'giles@wroc-love.com')
+
     def test_missing_language_never_defaults_to_hebrew(self):
         for language in (None, '', 'fr', 'EN'):
             with self.subTest(language=language), self.assertRaises(ValueError):

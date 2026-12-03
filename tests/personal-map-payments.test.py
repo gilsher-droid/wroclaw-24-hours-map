@@ -65,21 +65,21 @@ class Payments(unittest.TestCase):
  def pay(self,action,**kw):return self.req(self.client,'?action='+action,urlencode({'csrf':self.csrf,**kw}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
  def quote(self):
   if not (self.private/'payments/policy.json').exists():self.assertEqual(self.pay('pay-activate')[0],200)
-  args={'reference':self.ref,'prices':'EUR 43\nPLN 188.00\nILS 150.00','scope':'Synthetic planning scope','delivery':'Synthetic delivery and revisions','cancellation':'Synthetic cancellation and refund terms','validDays':'2','termsLanguageConfirmed':'1'}
+  args={'reference':self.ref,'prices':'EUR 43\nPLN 188.00\nGBP 36.00\nUSD 46.00','scope':'Synthetic planning scope','delivery':'Synthetic delivery and revisions','cancellation':'Synthetic cancellation and refund terms','validDays':'2','termsLanguageConfirmed':'1'}
   result=self.pay('pay-create',**args);self.assertEqual(result[0],200,result[1])
   active=json.loads(self.path.read_text())['paymentQuote']
   q=json.loads((self.private/'payments/quotes'/f'{active}.json').read_text())
   body=self.get('?action=pay-owner')[1].decode();token=re.search(r'action=pay-quote&amp;token=('+q['id']+r'\.[a-f0-9]+)',body)[1]
   self.q=q;self.token=token;return q
- def test_new_quote_locks_full_total_rate_and_24h_terms_without_altering_existing_quote(self):
+ def test_new_quote_locks_four_currency_totals_and_short_terms_without_altering_existing_quote(self):
   q=self.quote()
-  self.assertEqual(q['prices'],{'EUR':'43.00','PLN':'188.00','ILS':'150.00'})
+  self.assertEqual(q['prices'],{'EUR':'43.00','PLN':'188.00','GBP':'36.00','USD':'46.00'})
   self.assertEqual(q['pricing']['EUR']['baseTotalILS'],150)
   self.assertEqual(q['pricing']['EUR']['rateDenominator'],353700)
   self.assertEqual(q['pricing']['EUR']['rounding'],'ceil-total-whole-unit')
-  self.assertEqual(q['deliveryPolicy']['hours'],24)
-  self.assertIn('confirmed payment',q['terms']['delivery'])
-  self.assertIn('all required planning details',q['terms']['delivery'])
+  self.assertEqual(q['deliveryPolicy']['version'],'preparation-status-v2');self.assertNotIn('hours',q['deliveryPolicy'])
+  self.assertIn('verified payment',q['terms']['delivery'])
+  self.assertIn('team approval',q['terms']['delivery']);self.assertNotIn('24',q['terms']['delivery'])
   # Existing stored proposals remain authoritative even after a later pricing deployment.
   path=self.private/'payments/quotes'/f'{q["id"]}.json'
   legacy=dict(q);legacy.pop('pricing');legacy.pop('deliveryPolicy')
@@ -106,7 +106,7 @@ class Payments(unittest.TestCase):
   body=self.get('?action=pay-owner')[1].decode();self.token=re.search(r'action=pay-quote&amp;token=('+self.q['id']+r'\.[a-f0-9]+)',body)[1]
   self.assertEqual(self.q['prices'],{'GBP':'5.00'})
   audit=self.q['priceOverride'];self.assertEqual(audit['approvedBy'],self.key('owner'));self.assertEqual(audit['quotedPrices'],{'GBP':'5.00'});self.assertEqual(audit['standardPricing']['GBP']['total'],36)
-  self.assertIn('Synthetic owner instruction',audit['reason']);self.assertIn('within 24 hours',self.q['terms']['delivery'])
+  self.assertIn('Synthetic owner instruction',audit['reason']);self.assertNotIn('24 hours',self.q['terms']['delivery'])
   self.assertFalse(any(c[1]=='/v2/checkout/orders' for c in json.loads((self.root/'provider.json').read_text())['calls']))
   self.new_customer();self.assertIn(b'5.00',self.get('?action=pay-quote&token='+self.token)[1]);self.accept('GBP');self.order()
   self.assertEqual(json.loads((self.root/'provider.json').read_text())['order']['purchase_units'][0]['amount'],{'currency_code':'GBP','value':'5.00'})
@@ -219,7 +219,7 @@ class Payments(unittest.TestCase):
  def test_explicit_acceptance_and_offered_currency_required(self):
   self.quote();self.new_customer()
   self.assertEqual(self.pay('pay-order',token=self.token)[0],409)
-  self.assertEqual(self.pay('pay-accept',token=self.token,accept='1',currency='USD')[0],409)
+  self.assertEqual(self.pay('pay-accept',token=self.token,accept='1',currency='CZK')[0],409)
   self.assertEqual(self.pay('pay-accept',token=self.token,accept='0',currency='EUR')[0],409)
   self.accept('PLN');self.assertEqual(self.pay('pay-accept',token=self.token,accept='1',currency='EUR')[0],409)
   self.assertEqual(self.order(),'TESTORDER12345')

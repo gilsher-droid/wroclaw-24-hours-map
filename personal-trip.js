@@ -19,8 +19,6 @@
     const currency = pricing.currencies[language];
     const price = pricing.quote(language, Number(form.elements.days.value));
     form.elements.currency.value = currency;
-    document.querySelector('#daily-price').textContent = money(50, 'ILS');
-    document.querySelector('#planning-total').textContent = price ? money(price.total, price.currency) : text('daysLimit');
   }
   function selectedInterests() { return [...form.querySelectorAll('[name="interests"]:checked')].map(el => el.value); }
   function summary() {
@@ -33,7 +31,7 @@
       [text('preferences'), selectedInterests().map(text).join(', ') || text('allInterests')],
       [text('pace'), selectedLabel('pace')], [text('budget'), selectedLabel('budget')],
       [text('food'), values.preferences || text('allInterests')], [text('name'), values.name],
-      [text('email'), values.email], [text('currency'), values.currency], [text('planningTotal'), money(pricing.quote(language, Number(values.days)).total, values.currency)], [text('notes'), values.notes || text('allInterests')]
+      [text('email'), values.email], [text('notes'), values.notes || text('allInterests')]
     ];
   }
   function renderReview() {
@@ -143,7 +141,7 @@
       if (!response.ok || result.accepted !== true || !/^WL-[A-F0-9]{12}$/.test(result.reference || '')) throw new Error(['daysLimit', 'datesRequired', 'datesOrder', 'pricingChanged'].includes(result.code) ? result.code : response.status === 429 ? 'rateLimit' : response.status === 503 ? 'serverUnavailable' : 'error');
       window.WROC_ANALYTICS?.track('personal_map_request',{source_surface:'personal_trip'});
       form.hidden = true; const success = document.querySelector('#success'); success.hidden = false;
-      document.querySelector('#request-reference').textContent = result.reference; success.focus();
+      success.focus();
     } catch (error) { status.textContent = text(copies[language][error.message] ? error.message : 'error'); }
     finally { busy = false; document.querySelector('#send').disabled = false; document.querySelector('#previous').disabled = false; }
   });

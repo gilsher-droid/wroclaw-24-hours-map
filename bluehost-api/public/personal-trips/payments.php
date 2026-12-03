@@ -18,6 +18,8 @@ function mapPayConfig(string $private): array {
     return $c;
 }
 function mapPayCurrencies(): array { return ['ILS','EUR','USD','GBP','PLN','CZK','AUD','CAD','CHF','DKK','HKD','HUF','JPY','MXN','NOK','NZD','PHP','SEK','SGD','THB','TWD']; }
+function mapPayCustomerCurrencies(): array { return ['EUR','USD','GBP','PLN']; }
+function mapPayCustomerCurrency(string $language): string { return ['he'=>'EUR','en'=>'GBP','de'=>'EUR','pl'=>'PLN','cs'=>'EUR'][$language]??'EUR'; }
 function mapPayAmount(string $amount,string $currency): string {
     if(!in_array($currency,mapPayCurrencies(),true)) throw new InvalidArgumentException('Unsupported currency.');
     $zero=in_array($currency,['HUF','JPY','TWD'],true);
@@ -126,6 +128,7 @@ function mapPayQuote(string $private,string $actor,array $input): array {
     foreach(preg_split('/[\r\n]+/',trim($special?$specialPrices:(string)($input['prices']??''))) as $line){
         if(!preg_match('/^([A-Z]{3})\s+([0-9.]+)$/D',trim($line),$m))throw new InvalidArgumentException('Enter one price per line, for example EUR 50.00.');
         if(isset($prices[$m[1]]))throw new InvalidArgumentException('List each currency once.');
+        if(!in_array($m[1],mapPayCustomerCurrencies(),true))throw new InvalidArgumentException('New proposals use EUR, USD, GBP or PLN.');
         $prices[$m[1]]=mapPayAmount($m[2],$m[1]);
     }
     $terms=[];foreach(['scope','delivery','cancellation'] as $field){
@@ -141,7 +144,7 @@ function mapPayQuote(string $private,string $actor,array $input): array {
         // Only new proposals use the current dated policy. Stored quotes are never recalculated.
         $planningDays=$r['details']['days']??null;
         if(!is_int($planningDays)||$planningDays<1||$planningDays>10)throw new InvalidArgumentException('Confirm 1–10 planning days before creating a proposal.');
-        if($special&&(count($prices)!==1||!isset($prices[tripRequestPrice($lang,$planningDays)['currency']])))throw new InvalidArgumentException('A special price must use the original request currency only.');
+        if($special&&(count($prices)!==1||!isset($prices[mapPayCustomerCurrency($lang)])))throw new InvalidArgumentException('A special price must use the customer proposal currency only.');
         $lockedPrices=[];
         foreach($prices as $currency=>$amount){
             $price=tripRequestCurrencyPrice($currency,$planningDays);
@@ -149,7 +152,7 @@ function mapPayQuote(string $private,string $actor,array $input): array {
             $lockedPrices[$currency]=$price;
         }
         $terms['delivery']=tripRequestDelivery($lang);
-        $q=['version'=>1,'pricing'=>$lockedPrices,'deliveryPolicy'=>['version'=>'24h-after-payment-and-details-v1','hours'=>24,'startsAfter'=>['confirmed-payment','all-required-planning-details']],'id'=>bin2hex(random_bytes(16)),'reference'=>$ref,'language'=>$lang,'createdAt'=>gmdate('c'),'createdBy'=>$actor,'expiresAt'=>time()+$days*86400,'prices'=>$prices,'terms'=>$terms,'merchantId'=>$c['merchant_id'],'mode'=>$c['mode'],'state'=>'offered'];
+        $q=['version'=>1,'pricing'=>$lockedPrices,'deliveryPolicy'=>['version'=>'preparation-status-v2','startsAfter'=>['confirmed-payment','all-required-planning-details','owner-approval']],'id'=>bin2hex(random_bytes(16)),'reference'=>$ref,'language'=>$lang,'createdAt'=>gmdate('c'),'createdBy'=>$actor,'expiresAt'=>time()+$days*86400,'prices'=>$prices,'terms'=>$terms,'merchantId'=>$c['merchant_id'],'mode'=>$c['mode'],'state'=>'offered'];
         if($special)$q['priceOverride']=['version'=>1,'approvedBy'=>$actor,'approvedAt'=>$q['createdAt'],'reason'=>$specialReason,'standardPricing'=>$lockedPrices,'quotedPrices'=>$prices];
         mapPaySave($private,$q);$r['paymentQuote']=$q['id'];$r['status']='awaiting-customer-acceptance';approvalSave($found['path'],$r);return $q;
     });

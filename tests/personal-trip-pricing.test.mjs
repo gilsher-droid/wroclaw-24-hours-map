@@ -32,7 +32,7 @@ test('invalid planning scope cannot produce a client quote and pricing loads bef
   assert.doesNotMatch(html,/<select name="currency"/);
 });
 
-test('dated source snapshot and localized 24-hour promise are consistent',()=>{
+test('dated internal price snapshot remains consistent while public copy stays concise',()=>{
   const snapshot=JSON.parse(read('personal-trip-fx.json'));
   assert.equal(snapshot.version,pricing.version);assert.equal(snapshot.rateDate,pricing.rateDate);
   assert.equal(snapshot.source,pricing.source);
@@ -40,9 +40,9 @@ test('dated source snapshot and localized 24-hour promise are consistent',()=>{
   for(const lang of ['he','en','de','pl','cs']){
     const p=pricing.quote(lang,3);
     assert.equal(p.rateNumerator,Math.round(Number(snapshot.ratesPerEUR[p.currency])*100000));
-    assert.match(copyWindow.WROC_PERSONAL_COPY[lang].process3text,/24/);
-    assert.ok(copyWindow.WROC_PERSONAL_COPY[lang].priceNote.includes(snapshot.rateDate));
+    assert.doesNotMatch(copyWindow.WROC_PERSONAL_COPY[lang].process3text,/24/);
+    assert.doesNotMatch(copyWindow.WROC_PERSONAL_COPY[lang].priceNote,/ILS|50|₪/);
     const delivery=execFileSync(process.env.PHP_BINARY||'php',['-r','require $argv[1]; echo tripRequestDelivery($argv[2]);',resolve(root,'bluehost-api/public/trip-requests/pricing.php'),lang],{encoding:'utf8'});
-    assert.match(delivery,/24/);assert.doesNotMatch(delivery,/Synthetic/);
+    assert.doesNotMatch(delivery,/24/);assert.doesNotMatch(delivery,/Synthetic/);
   }
 });

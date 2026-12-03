@@ -36,7 +36,7 @@ async function checkout(state,lang,options={}){
  const current={state,accepted:state!=='offered',currency:'EUR',expired:false,clientId:'synthetic-public-client',locale:{he:'he_IL',en:'en_US',pl:'pl_PL',de:'de_DE',cs:'cs_CZ'}[lang],...options};
  const events={},currency={selectedOptions:[{dataset:{amount:'50.00'}}],value:'EUR',addEventListener(){}};
  const button={},form={elements:{currency},querySelector:()=>button,addEventListener(k,f){events[k]=f;},reportValidity:()=>true};
- const nodes={'#proposal':form,'#payment-copy':{textContent:JSON.stringify(text)},'#payment-status':{},'#total':{},'#accept':{},'#paypal-buttons':{},'#payment-refresh':{addEventListener(){}},'meta[name="csrf-token"]':{content:'synthetic'},'meta[name="csp-nonce"]':{content:'synthetic'}};
+ const nodes={'#payment-area':{},'#payment-confirmation':{focus(){}},'#paid-total':{},'#paid-next':{},'#proposal':form,'#payment-copy':{textContent:JSON.stringify(text)},'#payment-status':{},'#total':{},'#accept':{},'#paypal-buttons':{},'#payment-refresh':{addEventListener(){}},'meta[name="csrf-token"]':{content:'synthetic'},'meta[name="csp-nonce"]':{content:'synthetic'}};
  const calls=[],scripts=[],rendered=[];
  const document={querySelector:s=>nodes[s],createElement:()=>({setAttribute(){}}),head:{append(s){scripts.push(s);s.onload();}}};
  const window={paypal:{Buttons(cfg){return {async render(selector){rendered.push({selector,cfg});}}}}};
@@ -54,4 +54,14 @@ for(const lang of ['he','en','pl','de','cs'])test('SDK rendering and nonpayment 
  }
  const expired=await checkout('accepted',lang,{expired:true});assert.equal(expired.rendered.length,0);assert.equal(expired.nodes['#paypal-buttons'].hidden,true);
  const review=await checkout('needs-review',lang,{expired:true});assert.equal(review.nodes['#payment-status'].textContent,'review');
+});
+
+test('payment completion is prominent, paid-only and independent of preparation approval',async()=>{
+ for(const preparing of [false,true]){
+  const p=await checkout('paid','en',{amount:'5.00',currency:'GBP',preparing});
+  assert.equal(p.nodes['#payment-confirmation'].hidden,false);assert.equal(p.nodes['#payment-area'].hidden,true);
+  assert.equal(p.nodes['#paid-total'].textContent,'5.00 GBP');assert.equal(p.nodes['#proposal'].hidden,true);
+  assert.equal(p.rendered.length,0);assert.deepEqual(p.calls,['?action=pay-status']);
+ }
+ const p=await checkout('payment-pending','en');assert.equal(p.nodes['#payment-confirmation'].hidden,true);
 });

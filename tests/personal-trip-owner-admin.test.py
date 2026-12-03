@@ -112,7 +112,7 @@ class OwnerAccess(unittest.TestCase):
   return json.loads((self.private/'access-resets'/f'{record["accessResetId"]}.json').read_text())
  def temporary_code(self,page):
   text=html.unescape(page.decode())
-  return re.search(r'Temporary code:\n(\d{4})',text)[1]
+  return re.search(r'(?:Temporary code|Access code):\n(\d{4})',text)[1]
  def test_reset_authorization_csrf_methods_and_identity(self):
   self.assertEqual(self.get('?action=owner-access&customer='+self.alice)[0],403)
   self.csrf=self.login(self.client,'alice')
@@ -132,33 +132,41 @@ class OwnerAccess(unittest.TestCase):
   self.assertEqual(self.req(old_client,'?action=album-context')[0],401)
   changed=json.loads((self.private/'users'/f'{self.alice}.json').read_text())
   for field in set(before)-{'passwordHash','mustChangePassword','sessionVersion'}:self.assertEqual(changed[field],before[field])
-  self.assertTrue(changed['mustChangePassword']);self.assertEqual(changed['sessionVersion'],before['sessionVersion']+1)
+  self.assertFalse(changed['mustChangePassword']);self.assertEqual(changed['accessCodeMode'],'issued-four-digit');self.assertNotIn('temporaryCodeExpiresAt',changed);self.assertEqual(changed['sessionVersion'],before['sessionVersion']+1)
   self.assertEqual(other,(self.private/'users'/f'{self.bob}.json').read_bytes());self.assertEqual(routes,{p.name:p.read_bytes() for p in (self.private/'routes').glob('*')})
   self.assertEqual(self.post_reset(intent)[0],200);self.assertEqual(self.newest_event(),event)
   for p in (self.private/'access-resets').glob('*'):self.assertEqual(p.stat().st_mode&0o777,0o600)
   self.assertNotIn('code',event['sealed']);self.assertNotIn(code,(self.private/'access-resets'/f'{event["id"]}.json').read_text())
   self.assertNotIn(code,(self.private/'owner-access.jsonl').read_text())
- def test_temporary_signin_forces_new_code_and_expires(self):
-  self.csrf=self.login(self.client,'owner');status,page,_=self.post_reset(self.reset_form());code=self.temporary_code(page);event=self.newest_event()
+ def test_issued_four_digit_code_opens_map_directly_without_expiry_or_change_form(self):
+  self.csrf=self.login(self.client,'owner');status,page,_=self.post_reset(self.reset_form());code=self.temporary_code(page)
+  self.assertRegex(code,r'^\d{4}$');self.assertNotIn(b'On your first sign-in, choose',page)
   customer=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
   raw=self.req(customer,'')[1];csrf=re.search(b'name="csrf-token" content="([^"]+)"',raw)[1].decode()
   status,page,_=self.req(customer,'?action=login',urlencode({'csrf':csrf,'username':'alice','password':code}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
-  self.assertEqual(status,200);self.assertIn('בחרו סיסמה אישית'.encode(),page)
-  token=re.search(b'name="csrf-token" content="([^"]+)"',page)[1].decode()
-  self.assertEqual(self.req(customer,'?action=album-context')[0],403)
-  path=self.private/'users'/f'{self.alice}.json';d=json.loads(path.read_text());d['temporaryCodeExpiresAt']=int(time.time())-1;path.write_text(json.dumps(d))
-  self.assertEqual(self.req(customer,'?action=password',urlencode({'csrf':token,'current':code,'new':'7842','confirm':'7842'}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})[0],401)
-  # Expired codes cannot be used by a fresh client, either.
-  fresh=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()));raw=self.req(fresh,'')[1];csrf=re.search(b'name="csrf-token" content="([^"]+)"',raw)[1].decode()
-  self.assertEqual(self.req(fresh,'?action=login',urlencode({'csrf':csrf,'username':'alice','password':code}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})[0],401)
-  page=self.get('?action=owner-access&customer='+self.alice+'&event='+event['id'])[1]
-  self.assertIn(b'It is no longer available to send.',page)
-  self.assertNotIn(b'id="copy-email"',page);self.assertNotIn(b'id="copy-messenger"',page)
+  self.assertEqual(status,200);self.assertIn(b'album-bootstrap.js',page);self.assertNotIn(b'id="password-form"',page)
+  self.assertEqual(self.req(customer,'?action=album-context')[0],200)
+  record=json.loads((self.private/'users'/f'{self.alice}.json').read_text());self.assertFalse(record['mustChangePassword']);self.assertNotIn('temporaryCodeExpiresAt',record)
+  self.assertEqual(self.req(customer,'?action=album-context&customer='+self.bob)[0],403)
+ def test_valid_legacy_issued_code_can_transition_without_reissuing_or_changing_hash(self):
+  self.csrf=self.login(self.client,'owner');_,page,_=self.post_reset(self.reset_form());code=self.temporary_code(page)
+  path=self.private/'users'/f'{self.alice}.json';record=json.loads(path.read_text());record['mustChangePassword']=True;record['temporaryCodeExpiresAt']=int(time.time())+3600;record.pop('accessCodeMode',None);path.write_text(json.dumps(record));before=record['passwordHash']
+  customer=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()));raw=self.req(customer,'')[1];csrf=re.search(b'name="csrf-token" content="([^"]+)"',raw)[1].decode()
+  status,page,_=self.req(customer,'?action=login',urlencode({'csrf':csrf,'username':'alice','password':code}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
+  self.assertEqual(status,200);self.assertIn(b'album-bootstrap.js',page)
+  after=json.loads(path.read_text());self.assertEqual(after['passwordHash'],before);self.assertFalse(after['mustChangePassword']);self.assertNotIn('temporaryCodeExpiresAt',after)
+ def test_customer_map_initial_html_matches_each_account_language(self):
+  self.login(self.client,'alice');path=self.private/'users'/f'{self.alice}.json'
+  for language in ['he','en','de','pl','cs']:
+   record=json.loads(path.read_text());record['language']=language;path.write_text(json.dumps(record))
+   status,page,_=self.get('?action=album');self.assertEqual(status,200)
+   direction='rtl' if language=='he' else 'ltr';self.assertIn(f'lang="{language}" dir="{direction}"'.encode(),page)
+   if language!='he':self.assertIsNone(re.search('[\u0590-\u05ff]',page.decode()))
  def test_customer_changes_temporary_code_and_old_code_is_not_reusable(self):
   self.csrf=self.login(self.client,'owner');_,page,_=self.post_reset(self.reset_form());code=self.temporary_code(page);event=self.newest_event()
   c=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()));_,raw,_=self.req(c,'');csrf=re.search(b'name="csrf-token" content="([^"]+)"',raw)[1].decode()
   _,page,_=self.req(c,'?action=login',urlencode({'csrf':csrf,'username':'alice','password':code}).encode(),{'Content-Type':'application/x-www-form-urlencoded'});csrf=re.search(b'name="csrf-token" content="([^"]+)"',page)[1].decode()
-  self.assertEqual(self.req(c,'?action=password',urlencode({'csrf':csrf,'current':code,'new':code,'confirm':code}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})[0],400)
+  self.assertEqual(self.req(c,'?action=password',urlencode({'csrf':csrf,'current':'wrong-code','new':code,'confirm':code}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})[0],400)
   new='7842' if code!='7842' else '9264'
   self.assertEqual(self.req(c,'?action=password',urlencode({'csrf':csrf,'current':code,'new':new,'confirm':new}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})[0],200)
   record=json.loads((self.private/'users'/f'{self.alice}.json').read_text());self.assertFalse(record['mustChangePassword']);self.assertNotIn('accessResetId',record);self.assertNotIn('temporaryCodeExpiresAt',record)

@@ -93,7 +93,7 @@ try {
     $record=['reference'=>$reference,'createdAt'=>gmdate('c'),'status'=>'pending-owner-approval','source'=>'website','approvalRequired'=>true,'fingerprint'=>$fingerprint,'details'=>$details,'notifications'=>[]];
     if (file_put_contents($file,json_encode($record,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT),LOCK_EX)===false)throw new RuntimeException('save');
     $body="New personal-map request. OWNER APPROVAL REQUIRED before production, access or delivery. No payment or booking has been made.\nReference: ".$reference."\n\n".json_encode($details,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
-    $headers=['From: WROC-LOVE <requests@wroc-love.com>','Reply-To: '.$email,'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8'];
+    $headers=['From: WROC-LOVE <giles@wroc-love.com>','Reply-To: '.$email,'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8'];
     foreach($config['recipients'] as $i=>$recipient){
         if (!is_string($recipient) || !filter_var($recipient,FILTER_VALIDATE_EMAIL) || strpbrk($recipient,"\r\n")!==false) throw new RuntimeException('config');
         $record['notifications'][(string)$i]=mail($recipient,'WROC-LOVE personal trip '.$reference,$body,implode("\r\n",$headers));
