@@ -64,6 +64,9 @@ if (isset($_SESSION['dashboardOwner'])) {
   $user=null;$key='';$isAdmin=false;
  }
 }
+require_once __DIR__.'/auth-copy.php';
+$authLang=personalAuthLanguage($user,$_GET['lang']??null);$authCopy=personalAuthCopy($authLang);
+$authHome=$authLang==='he'?'./':'./?lang='.$authLang;
 if ($action==='owner-entry') {
  if ($method!=='GET') jsonReply(['error'=>'Method not allowed'],405);
  if ($dashboardIdentity===null) {header('Location: /owner-dashboard/',true,303);exit;}
@@ -96,7 +99,7 @@ if($action==='community'||str_starts_with($action,'community-')){require_once __
 if(isset($_GET['customer']) && ($action==='album'||str_starts_with($action,'album-')||$action==='route'||str_starts_with($action,'nearby-'))){
  $requested=(string)$_GET['customer'];
  if(!$user && $method==='GET' && $action==='album' && preg_match('/^[a-f0-9]{64}$/D',$requested)){
-  $_SESSION['ownerReturn']=$requested;header('Location: ./',true,303);exit;
+  $_SESSION['ownerReturn']=$requested;header('Location: '.$authHome,true,303);exit;
  }
  if(!$isAdmin || ($user['mustChangePassword']??true))jsonReply(['error'=>'admin required'],403);
  $entry=ownerCustomer($private,$requested);if(!$entry)jsonReply(['error'=>'missing'],404);
@@ -111,7 +114,7 @@ if($user && !($user['mustChangePassword']??true) && $isAdmin && $action===''){
  header('Location: ?action=admin',true,303);exit;
 }
 if($action==='admin'){
- if(!$user){header('Location: ./',true,303);exit;}
+ if(!$user){header('Location: '.$authHome,true,303);exit;}
  if(!$isAdmin)jsonReply(['error'=>'admin required'],403);
  if(!($user['mustChangePassword']??true)){
   if($method!=='GET')jsonReply(['error'=>'invalid'],405);
@@ -121,7 +124,7 @@ if($action==='admin'){
 if($action==='album'&&(!$user||($user['mustChangePassword']??true))){
  $place=(string)($_GET['place']??'');$day=max(0,min(30,(int)($_GET['day']??0)));
  $_SESSION['albumReturn']=['place'=>preg_match('/^[a-z0-9-]{1,120}$/D',$place)?$place:'','day'=>$day,'add'=>($_GET['add']??'')==='1'];
- header('Location: ./',true,303);exit;
+ header('Location: '.$authHome,true,303);exit;
 }
 if($action===''&&$user&&!($user['mustChangePassword']??true)&&isset($_SESSION['albumReturn'])){
  $next=$_SESSION['albumReturn'];unset($_SESSION['albumReturn']);header('Location: ?'.http_build_query(['action'=>'album','place'=>$next['place'],'day'=>$next['day'],'add'=>$next['add']?'1':'0']),true,303);exit;
@@ -129,30 +132,30 @@ if($action===''&&$user&&!($user['mustChangePassword']??true)&&isset($_SESSION['a
 if(str_starts_with($action,'nearby-'))nearbyDispatch($private,$managedOwner?:$key,$managedUser??$user,$action,$method);
 if($action==='album'||str_starts_with($action,'album-')){require_once __DIR__.'/album-api.php';albumDispatch($private,$managedOwner?:$key,$managedUser??$user,$action,$method);}
 if($method==='POST'){
- if(!csrfValid())jsonReply(['error'=>'יש לרענן את העמוד ולנסות שוב.'],403);
+ if(!csrfValid())jsonReply(['error'=>$authCopy['csrf']],403);
  if($action==='login'){
-  if(!rateLimit($private,'login',12)){http_response_code(429);$error='בוצעו ניסיונות רבים. נסו שוב בעוד 15 דקות.';}
+  if(!rateLimit($private,'login',12)){http_response_code(429);$error=$authCopy['rate'];}
   else{
    $username=(string)($_POST['username']??'');$password=(string)($_POST['password']??'');$uk=userKey($username);$record=readRecord($private.'/users/'.$uk.'.json');
    // An equal-cost dummy prevents unknown-user timing disclosure.
    $dummy='$2y$12$abcdefghijklmnopqrstuu71ZWEb9if6Eph11XL7ITDUM4RSxhyJ9S';
    $valid=strlen($password)<=256 && password_verify($password,(string)($record['passwordHash']??$dummy));
    if($valid && $record && accessCredentialValid($record) && !($record['disabled']??false)){
-    $albumReturn=$_SESSION['albumReturn']??null;$ownerReturn=$_SESSION['ownerReturn']??null;session_regenerate_id(true);$_SESSION=['csrf'=>bin2hex(random_bytes(32)),'user'=>$uk,'version'=>(int)$record['sessionVersion'],'issued'=>time()];if(is_array($albumReturn))$_SESSION['albumReturn']=$albumReturn;if(isOwnerAdmin($record)&&is_string($ownerReturn))$_SESSION['ownerReturn']=$ownerReturn;header('Location: ./',true,303);exit;
+    $albumReturn=$_SESSION['albumReturn']??null;$ownerReturn=$_SESSION['ownerReturn']??null;session_regenerate_id(true);$_SESSION=['csrf'=>bin2hex(random_bytes(32)),'user'=>$uk,'version'=>(int)$record['sessionVersion'],'issued'=>time()];if(is_array($albumReturn))$_SESSION['albumReturn']=$albumReturn;if(isOwnerAdmin($record)&&is_string($ownerReturn))$_SESSION['ownerReturn']=$ownerReturn;header('Location: '.$authHome,true,303);exit;
    }
-   $error='פרטי הכניסה אינם תקינים.';http_response_code(401);
+   $error=$authCopy['invalid'];http_response_code(401);
   }
  }elseif($action==='logout'){
-  $_SESSION=[];session_destroy();setcookie('wroc_personal_session','',['expires'=>time()-3600,'path'=>'/personal-trips/','secure'=>!$localTest,'httponly'=>true,'samesite'=>'Strict']);header('Location: ./',true,303);exit;
+  $_SESSION=[];session_destroy();setcookie('wroc_personal_session','',['expires'=>time()-3600,'path'=>'/personal-trips/','secure'=>!$localTest,'httponly'=>true,'samesite'=>'Strict']);header('Location: '.$authHome,true,303);exit;
  }elseif($action==='password'){
-  if(!$user)jsonReply(['error'=>'נדרשת כניסה.'],401);
-  if(!rateLimit($private,'password',8))jsonReply(['error'=>'נסו שוב מאוחר יותר.'],429);
+  if(!$user)jsonReply(['error'=>$authCopy['required']],401);
+  if(!rateLimit($private,'password',8))jsonReply(['error'=>$authCopy['later']],429);
   $old=(string)($_POST['current']??'');$new=(string)($_POST['new']??'');
-  if(strlen($old)>256||!password_verify($old,$user['passwordHash']))jsonReply(['error'=>'הסיסמה הזמנית אינה תואמת. בשדה הראשון יש להזין את הסיסמה שנשלחה בהודעה, ובשדה השני לבחור קוד חדש.'],400);
-  if($isAdmin&&(strlen($new)<16||strlen($new)>128))jsonReply(['error'=>'סיסמת מנהל צריכה להכיל לפחות 16 תווים.'],400);
-  if(!$isAdmin&&!preg_match('/^[0-9]{4}$/D',$new))jsonReply(['error'=>'בחרו קוד אישי המורכב מארבע ספרות בדיוק.'],400);
-  if(!hash_equals($new,(string)($_POST['confirm']??'')))jsonReply(['error'=>'שני הקודים החדשים אינם זהים. הזינו אותם שוב.'],400);
-  if(($user['mustChangePassword']??false)&&hash_equals($old,$new))jsonReply(['error'=>'בחרו קוד אישי שונה מהקוד הזמני.'],400);
+  if(strlen($old)>256||!password_verify($old,$user['passwordHash']))jsonReply(['error'=>$authCopy['oldMismatch']],400);
+  if($isAdmin&&(strlen($new)<16||strlen($new)>128))jsonReply(['error'=>$authCopy['adminLength']],400);
+  if(!$isAdmin&&!preg_match('/^[0-9]{4}$/D',$new))jsonReply(['error'=>$authCopy['fourDigits']],400);
+  if(!hash_equals($new,(string)($_POST['confirm']??'')))jsonReply(['error'=>$authCopy['mismatch']],400);
+  if(($user['mustChangePassword']??false)&&hash_equals($old,$new))jsonReply(['error'=>$authCopy['different']],400);
   try {
    $user=accessLocked($private,$key,function()use($private,$key,$user,$new){
     $current=readRecord($private.'/users/'.$key.'.json');
@@ -160,15 +163,15 @@ if($method==='POST'){
     $current['passwordHash']=password_hash($new,PASSWORD_DEFAULT);$current['mustChangePassword']=false;$current['sessionVersion']++;
     unset($current['temporaryCodeExpiresAt'],$current['accessResetId']);saveRecord($private.'/users/'.$key.'.json',$current);return $current;
    });
-  }catch(Throwable $e){jsonReply(['error'=>'פרטי הכניסה השתנו. התחברו מחדש.'],409);}
+  }catch(Throwable $e){jsonReply(['error'=>$authCopy['changed']],409);}
   session_regenerate_id(true);$_SESSION['version']=$user['sessionVersion'];$_SESSION['csrf']=bin2hex(random_bytes(32));jsonReply(['ok'=>true,'csrf'=>$_SESSION['csrf']]);
- }else jsonReply(['error'=>'פעולה לא נתמכת.'],404);
+ }else jsonReply(['error'=>$authCopy['unsupported']],404);
 }elseif($method!=='GET'){header('Allow: GET, POST');jsonReply(['error'=>'Method not allowed'],405);}
 if($action==='route'){
- if(!$user)jsonReply(['error'=>'נדרשת כניסה.'],401);
- if($user['mustChangePassword']??true)jsonReply(['error'=>'יש להחליף את הסיסמה הזמנית לפני פתיחת המסלול.'],403);
- $reference=(string)($managedUser??$user)['route'];if(!preg_match('/^WL-[A-Z0-9]{12}$/',$reference))jsonReply(['error'=>'המפה אינה זמינה.'],500);
- $route=readRecord($private.'/routes/'.$reference.'.json');if(!$route)jsonReply(['error'=>'המפה אינה זמינה.'],404);jsonReply(nearbyMerge($private,$managedOwner?:$key,$route,($managedUser??$user)['language']??'he'));
+ if(!$user)jsonReply(['error'=>$authCopy['required']],401);
+ if($user['mustChangePassword']??true)jsonReply(['error'=>$authCopy['changeFirst']],403);
+ $reference=(string)($managedUser??$user)['route'];if(!preg_match('/^WL-[A-Z0-9]{12}$/',$reference))jsonReply(['error'=>$authCopy['unavailable']],500);
+ $route=readRecord($private.'/routes/'.$reference.'.json');if(!$route)jsonReply(['error'=>$authCopy['unavailable']],404);jsonReply(nearbyMerge($private,$managedOwner?:$key,$route,($managedUser??$user)['language']??'he'));
 }
 // Old delivery links open the same trip workspace as the album links.
 if($action==='' && $method==='GET' && $user && !($user['mustChangePassword']??true)){
@@ -177,7 +180,8 @@ if($action==='' && $method==='GET' && $user && !($user['mustChangePassword']??tr
  header('Location: ?'.http_build_query($query),true,303);exit;
 }
 header('Content-Type: text/html; charset=utf-8');
-?><!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="<?=h((string)$_SESSION['csrf'])?>"><title>המפה האישית שלך | WROC-LOVE</title><link rel="stylesheet" href="./app.css?v=<?=substr(hash_file('sha256',__DIR__.'/app.css'),0,12)?>"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><link rel="stylesheet" href="./place-panel.css"><link rel="stylesheet" href="./guide-video.css"><link rel="stylesheet" href="./place-ai.css"></head><body><header><a href="https://wroc-love.com/">WROC-LOVE</a><span>המפה האישית שלך</span><?php if($user):?><form method="post" action="?action=logout"><input type="hidden" name="csrf" value="<?=h((string)$_SESSION['csrf'])?>"><button>יציאה</button></form><?php endif;?></header><main>
-<?php if(!$user):?><section class="login"><h1>ברוכים הבאים למפה האישית</h1><p>המסלול זמין רק לאחר כניסה. השתמשו בפרטים שנשלחו אליכם.</p><?php if($error):?><p role="alert"><?=h($error)?></p><?php endif;?><form method="post" action="?action=login"><input type="hidden" name="csrf" value="<?=h((string)$_SESSION['csrf'])?>"><label>שם משתמש<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254" dir="ltr"></label><label>סיסמה<input name="password" type="password" autocomplete="current-password" required maxlength="256" dir="ltr"></label><button>כניסה למפה</button></form></section>
-<?php elseif($user['mustChangePassword']??true):?><section class="login"><h1>בחרו סיסמה אישית</h1><p>בשדה הראשון הזינו את הסיסמה הזמנית מההודעה שנשלחה אליכם. לאחר מכן בחרו <?= $isAdmin?'סיסמת מנהל בת 16 תווים לפחות':'קוד אישי בן ארבע ספרות' ?> והקלידו שוב לאישור.</p><form id="password-form"><label>סיסמה זמנית<input name="current" type="password" autocomplete="current-password" required dir="ltr"></label><label><?= $isAdmin?'סיסמת מנהל חדשה':'קוד אישי חדש, ארבע ספרות' ?><input name="new" type="password" autocomplete="new-password" <?= $isAdmin?'minlength="16" maxlength="128"':'inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4"' ?> required dir="ltr"></label><label>אישור הסיסמה או הקוד<input name="confirm" type="password" autocomplete="new-password" <?= $isAdmin?'minlength="16" maxlength="128"':'inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4"' ?> required dir="ltr"></label><button>שמירה ופתיחת המפה</button><p id="password-result" role="status"></p></form></section><link rel="stylesheet" href="./map-tiles.css?v=20261027"><script src="./map-tiles.js?v=<?=substr(hash_file('sha256',__DIR__.'/map-tiles.js'),0,12)?>"></script><script src="./app.js?v=<?=substr(hash_file('sha256',__DIR__.'/app.js'),0,12)?>" defer></script>
-<?php endif;?></main><footer>מסלול אישי. אין לשתף את פרטי הכניסה. שעות פעילות ותנאי כניסה עשויים להשתנות.</footer></body></html>
+?><!doctype html><html lang="<?=h($authLang)?>" dir="<?=$authLang==='he'?'rtl':'ltr'?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="<?=h((string)$_SESSION['csrf'])?>"><title><?=h($authCopy['brand'])?> | WROC-LOVE</title><link rel="stylesheet" href="./app.css?v=<?=substr(hash_file('sha256',__DIR__.'/app.css'),0,12)?>"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><link rel="stylesheet" href="./place-panel.css"><link rel="stylesheet" href="./guide-video.css"><link rel="stylesheet" href="./place-ai.css"></head><body><header><a href="https://wroc-love.com/?lang=<?=h($authLang)?>">WROC-LOVE</a><span><?=h($authCopy['brand'])?></span><?php if($user):?><form method="post" action="?action=logout"><input type="hidden" name="csrf" value="<?=h((string)$_SESSION['csrf'])?>"><button><?=h($authCopy['logout'])?></button></form><?php endif;?></header><main>
+<?php if(!$user):?><section class="login"><h1><?=h($authCopy['welcome'])?></h1><p><?=h($authCopy['intro'])?></p><?php if($error):?><p role="alert"><?=h($error)?></p><?php endif;?><form method="post" action="?action=login&amp;lang=<?=h($authLang)?>"><input type="hidden" name="csrf" value="<?=h((string)$_SESSION['csrf'])?>"><label><?=h($authCopy['username'])?><input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254" dir="ltr"></label><label><?=h($authCopy['password'])?><input name="password" type="password" autocomplete="current-password" required maxlength="256" dir="ltr"></label><button><?=h($authCopy['login'])?></button></form></section>
+<?php elseif($user['mustChangePassword']??true):?><section class="login"><h1><?=h($authCopy['choose'])?></h1><p><?=h($authCopy['changeIntro'])?> <?= $isAdmin?$authCopy['adminCode']:$authCopy['personalCode'] ?> <?=h($authCopy['confirmIntro'])?></p><form id="password-form" data-retry-error="<?=h($authCopy['retry'])?>" data-save-error="<?=h($authCopy['saveError'])?>"><label><?=h($authCopy['temporary'])?><input name="current" type="password" autocomplete="current-password" required dir="ltr"></label><label><?= $isAdmin?$authCopy['newAdmin']:$authCopy['newCode'] ?><input name="new" type="password" autocomplete="new-password" <?= $isAdmin?'minlength="16" maxlength="128"':'inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4"' ?> required dir="ltr"></label><label><?=h($authCopy['confirm'])?><input name="confirm" type="password" autocomplete="new-password" <?= $isAdmin?'minlength="16" maxlength="128"':'inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4"' ?> required dir="ltr"></label><button><?=h($authCopy['save'])?></button><p id="password-result" role="status"></p></form></section><link rel="stylesheet" href="./map-tiles.css?v=20261027"><script src="./map-tiles.js?v=<?=substr(hash_file('sha256',__DIR__.'/map-tiles.js'),0,12)?>"></script><script src="./app.js?v=<?=substr(hash_file('sha256',__DIR__.'/app.js'),0,12)?>" defer></script>
+<?php endif;?></main><footer><?=h($authCopy['footer'])?></footer></body></html>
+

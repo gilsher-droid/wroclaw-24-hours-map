@@ -143,7 +143,7 @@ class OwnerAccess(unittest.TestCase):
   customer=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
   raw=self.req(customer,'')[1];csrf=re.search(b'name="csrf-token" content="([^"]+)"',raw)[1].decode()
   status,page,_=self.req(customer,'?action=login',urlencode({'csrf':csrf,'username':'alice','password':code}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
-  self.assertEqual(status,200);self.assertIn('בחרו סיסמה אישית'.encode(),page)
+  self.assertEqual(status,200);self.assertIn(b'Choose your personal code',page);self.assertIn(b'lang="en"',page)
   token=re.search(b'name="csrf-token" content="([^"]+)"',page)[1].decode()
   self.assertEqual(self.req(customer,'?action=album-context')[0],403)
   path=self.private/'users'/f'{self.alice}.json';d=json.loads(path.read_text());d['temporaryCodeExpiresAt']=int(time.time())-1;path.write_text(json.dumps(d))

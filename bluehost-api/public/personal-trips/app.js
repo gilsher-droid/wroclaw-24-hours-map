@@ -2,7 +2,7 @@
 (()=>{
 const $=id=>document.getElementById(id), el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 let csrf=document.querySelector('meta[name="csrf-token"]').content;
-const form=$('password-form');if(form){form.addEventListener('submit',async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;try{const data=new FormData(form);data.append('csrf',csrf);const r=await fetch('?action=password',{method:'POST',body:data,credentials:'same-origin'});if(!(r.headers.get('content-type')||'').includes('application/json'))throw Error('לא ניתן להשלים כרגע. רעננו ונסו שוב.');const body=await r.json();if(!r.ok)throw Error(body.error||'לא ניתן לשמור.');form.reset();location.reload();}catch(e){$('password-result').textContent=e.message;b.disabled=false;}});return;}
+const form=$('password-form');if(form){form.addEventListener('submit',async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;try{const data=new FormData(form);data.append('csrf',csrf);const r=await fetch('?action=password',{method:'POST',body:data,credentials:'same-origin'});if(!(r.headers.get('content-type')||'').includes('application/json'))throw Error(form.dataset.retryError||'Unable to complete this now. Refresh and try again.');const body=await r.json();if(!r.ok)throw Error(body.error||form.dataset.saveError||'Unable to save.');form.reset();location.reload();}catch(e){$('password-result').textContent=e.message;b.disabled=false;}});return;}
 if(!$('map'))return;
 function dateTabLabel(day){
  if(typeof day.dateLabel==='string'&&day.dateLabel.trim())return day.dateLabel.trim();
