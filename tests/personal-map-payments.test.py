@@ -30,7 +30,8 @@ class Payments(unittest.TestCase):
     if(str_ends_with($path,'/webhooks')){$out=$method==='GET'?['webhooks'=>[]]:['id'=>'WEBHOOK12345']+$body;}
     elseif(str_ends_with($path,'/verify-webhook-signature')){$out=['verification_status'=>$v['signature']??'FAILURE'];}
     elseif($path==='/v2/checkout/orders'&&$method==='POST'){
-        if(!isset($v['order']))$v['order']=['id'=>'TESTORDER12345','status'=>'CREATED','purchase_units'=>$body['purchase_units']];
+        if(!isset($v['order']))$v['order']=['id'=>'TESTORDER12345','status'=>'CREATED','purchase_units'=>$body['purchase_units'],'links'=>[['rel'=>'payer-action','href'=>'https://'.($c['mode']==='live'?'www.paypal.com':'www.sandbox.paypal.com').'/checkoutnow?token=TESTORDER12345','method'=>'GET']]];
+        $v['createBody']=$body;
         $out=$v['order'];
     }elseif(str_ends_with($path,'/capture')){
         $v['captures']=($v['captures']??0)+1;
@@ -430,4 +431,74 @@ class Payments(unittest.TestCase):
   self.sign_owner();self.assertEqual(self.pay('pay-void',id=self.q['id'])[0],409)
   self.assertEqual(self.qread(),before);self.assertEqual(self.prep()[0],409)
 # Existing approval/access regression suites run separately against the unchanged provider adapter.
+
+ def redirect_start(self,country='IL',method='card'):
+  self.quote();self.new_customer();self.accept()
+  result=self.pay('pay-start',token=self.token,country=country,method=method)
+  self.assertEqual(result[0],200,result[1]);return json.loads(result[1])
+ def redirect_query(self,cancel=False,state=None,order='TESTORDER12345'):
+  q=self.qread();return '?'+urlencode({'action':'pay-cancel' if cancel else 'pay-return','id':q['id'],'state':state or q['redirectCheckout']['state'],'token':order})
+ def test_full_page_uses_selected_country_and_locked_total_with_safe_callbacks(self):
+  result=self.redirect_start('PL');q=self.qread();v=json.loads((self.root/'provider.json').read_text());body=v['createBody'];ctx=body['payment_source']['paypal']['experience_context']
+  self.assertEqual(result['redirectUrl'],'https://www.paypal.com/checkoutnow?token=TESTORDER12345')
+  self.assertEqual(body['purchase_units'][0]['amount'],{'currency_code':'EUR','value':'43.00'})
+  self.assertEqual(body['payment_source']['paypal']['address'],{'country_code':'PL'})
+  self.assertEqual(ctx['landing_page'],'GUEST_CHECKOUT');self.assertEqual(ctx['shipping_preference'],'NO_SHIPPING')
+  self.assertTrue(ctx['return_url'].startswith('https://api.wroc-love.com/personal-trips/checkout-return.php?result=approved&'))
+  self.assertIn(q['redirectCheckout']['state'],ctx['return_url']);self.assertIn('result=cancelled',ctx['cancel_url'])
+  self.assertEqual(q['prices'],self.q['prices']);self.assertNotEqual(q['state'],'paid');self.assertNotIn('captures',v)
+ def test_full_page_paypal_choice_and_blank_country_do_not_infer_residence(self):
+  self.redirect_start('',method='paypal');v=json.loads((self.root/'provider.json').read_text());paypal=v['createBody']['payment_source']['paypal']
+  self.assertNotIn('address',paypal);self.assertEqual(paypal['experience_context']['landing_page'],'LOGIN')
+  self.assertNotIn('buyer-country',json.dumps(paypal));self.assertEqual(self.qread()['redirectCheckout']['country'],'')
+ def test_full_page_return_get_is_read_only_and_post_capture_is_idempotent(self):
+  self.redirect_start();self.provider(lambda v:v['order'].update(status='APPROVED'))
+  before=(self.root/'provider.json').read_bytes();qbefore=self.qread()
+  page=self.get(self.redirect_query());self.assertEqual(page[0],200);self.assertIn(b'payment-session',page[1])
+  self.assertEqual((self.root/'provider.json').read_bytes(),before);self.assertEqual(self.qread(),qbefore)
+  for _ in range(2):
+   result=self.pay('pay-finish',token=self.token,state=qbefore['redirectCheckout']['state'],orderId='TESTORDER12345');self.assertEqual(result[0],200,result[1])
+  self.assertEqual(self.qread()['state'],'paid');self.assertEqual(json.loads((self.root/'provider.json').read_text())['captures'],1)
+ def test_full_page_forged_return_or_substituted_order_never_captures(self):
+  self.redirect_start();self.provider(lambda v:v['order'].update(status='APPROVED'));before=(self.root/'provider.json').read_bytes()
+  for state,order in [('0'*64,'TESTORDER12345'),(self.qread()['redirectCheckout']['state'],'OTHERORDER12345')]:
+   self.assertEqual(self.get(self.redirect_query(state=state,order=order))[0],409)
+   self.assertEqual(self.pay('pay-finish',token=self.token,state=state,orderId=order)[0],409)
+  self.assertEqual((self.root/'provider.json').read_bytes(),before)
+ def test_full_page_cancel_preserves_attempt_and_resumes_without_new_order(self):
+  first=self.redirect_start();before=self.qread();provider=(self.root/'provider.json').read_bytes()
+  self.assertEqual(self.get(self.redirect_query(cancel=True))[0],200);self.assertEqual(self.qread(),before);self.assertEqual((self.root/'provider.json').read_bytes(),provider)
+  result=self.pay('pay-start',token=self.token,country='IL',method='card');self.assertEqual(result[0],200);self.assertEqual(json.loads(result[1])['orderId'],first['orderId'])
+  calls=json.loads((self.root/'provider.json').read_text())['calls'];self.assertEqual(sum(c[0]=='POST' and c[1]=='/v2/checkout/orders' for c in calls),1)
+  self.assertEqual(self.pay('pay-start',token=self.token,country='US',method='card')[0],409)
+ def test_full_page_rejects_invalid_country_method_before_creating_order(self):
+  self.quote();self.new_customer();self.accept();before=(self.root/'provider.json').read_bytes()
+  for country,method in [('ZZ','card'),('Israel','card'),('IL\r\n','card'),('IL','crypto')]:
+   self.assertEqual(self.pay('pay-start',token=self.token,country=country,method=method)[0],409)
+  self.assertNotIn('orderStartedAt',self.qread());self.assertEqual((self.root/'provider.json').read_bytes(),before)
+ def test_full_page_never_replaces_legacy_unknown_or_held_attempts(self):
+  self.quote();self.new_customer();self.accept();self.order();before=self.qread()
+  self.assertEqual(self.pay('pay-start',token=self.token,country='IL')[0],409);self.assertEqual(self.qread(),before)
+  self.assertEqual(sum(c[0]=='POST' and c[1]=='/v2/checkout/orders' for c in json.loads((self.root/'provider.json').read_text())['calls']),1)
+ def test_full_page_provider_redirect_is_validated_and_never_uses_client_url(self):
+  self.redirect_start()
+  for href in ['http://www.paypal.com/checkoutnow?token=TESTORDER12345','https://www.paypal.com.evil.test/checkoutnow?token=TESTORDER12345','https://attacker@www.paypal.com/checkoutnow?token=TESTORDER12345','https://www.paypal.com/checkoutnow?token=OTHERORDER12345','https://www.sandbox.paypal.com/checkoutnow?token=TESTORDER12345','https://www.paypal.com/login?token=TESTORDER12345']:
+   self.provider(lambda v:v['order'].update(links=[{'rel':'payer-action','href':href,'method':'GET'}]))
+   self.assertEqual(self.pay('pay-start',token=self.token,country='IL',redirectUrl='https://evil.test')[0],503)
+  self.assertNotIn('captures',json.loads((self.root/'provider.json').read_text()))
+ def test_full_page_guards_unaccepted_expired_paid_and_csrf(self):
+  self.quote();self.new_customer();self.assertEqual(self.pay('pay-start',token=self.token)[0],409)
+  self.accept();self.assertEqual(self.req(self.client,'?action=pay-start',urlencode({'token':self.token}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})[0],403)
+  q=self.qread();q['expiresAt']=1;(self.private/'payments/quotes'/f'{q["id"]}.json').write_text(json.dumps(q));self.assertEqual(self.pay('pay-start',token=self.token)[0],409)
+  self.assertNotIn('orderStartedAt',self.qread())
+
+
+ def test_full_page_return_bridge_preserves_strict_cookie_policy_and_cannot_redirect_offsite(self):
+  self.redirect_start();q=self.qread();args=urlencode({'result':'approved','id':q['id'],'state':q['redirectCheckout']['state'],'token':'TESTORDER12345'})
+  before=(self.root/'provider.json').read_bytes();status,body,headers=self.get('checkout-return.php?'+args+'&redirect=https://evil.test')
+  self.assertEqual(status,200);self.assertNotIn('Set-Cookie',headers);self.assertNotIn(b'https://evil.test',body);self.assertIn(b'/personal-trips/?action=pay-return',body)
+  self.assertIn('no-store',headers['Cache-Control']);self.assertEqual((self.root/'provider.json').read_bytes(),before)
+  self.assertEqual(self.get('checkout-return.php?'+args.replace('TESTORDER12345','bad%22%3E%3Cscript%3E'))[0],400)
+  self.assertEqual(self.get('checkout-return.php?result=approved&id[]=x')[0],400)
+
 if __name__=='__main__':unittest.main()

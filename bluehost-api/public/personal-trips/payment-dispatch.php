@@ -2,10 +2,11 @@
 declare(strict_types=1);
 require_once __DIR__.'/payments.php';
 require_once __DIR__.'/payment-page.php';
+require_once __DIR__.'/payment-redirect.php';
 require_once __DIR__.'/unpaid-retention.php';
 function mapPayPublicStatus(array $q,array $c): array {
     $locale=['he'=>'he_IL','en'=>'en_US','de'=>'de_DE','pl'=>'pl_PL','cs'=>'cs_CZ'];
-    return ['amount'=>$q['prices'][$q['currency']??'']??null,'state'=>$q['state'],'accepted'=>isset($q['acceptedAt']),'currency'=>$q['currency']??null,'expired'=>($q['expiresAt']<time()&&$q['state']!=='paid')||$q['state']==='void','clientId'=>mapPayReady($c)?$c['client_id']:'','locale'=>$locale[$q['language']]];
+    return ['amount'=>$q['prices'][$q['currency']??'']??null,'state'=>$q['state'],'accepted'=>isset($q['acceptedAt']),'currency'=>$q['currency']??null,'expired'=>($q['expiresAt']<time()&&$q['state']!=='paid')||$q['state']==='void','clientId'=>mapPayReady($c)?$c['client_id']:'','locale'=>$locale[$q['language']],'checkoutStarted'=>isset($q['orderStartedAt']),'canStartFullPage'=>!isset($q['orderStartedAt'])||isset($q['redirectCheckout']),'billingCountry'=>$q['redirectCheckout']['country']??'','checkoutMethod'=>$q['redirectCheckout']['method']??''];
 }
 function mapPayPublicAction(string $private,array $q,array $c,string $action,array $input): array {
     mapPayActiveRequest($private,$q);
@@ -21,6 +22,10 @@ function mapPayPublicAction(string $private,array $q,array $c,string $action,arr
         $result=mapPayPublicStatus($q,$c);$request=approvalFind($private,$q['reference'])['record']??[];
         $result['preparing']=$q['state']==='paid'&&approvalGranted($request)&&isset($request['production']);return $result;
     }
+    if($action==='pay-finish'){
+        if(!mapPayReturnValid($q,$input['state']??null)||($input['orderId']??'')!==$q['orderId'])throw new InvalidArgumentException('Payment return unavailable.');
+        return mapPayPublicAction($private,$q,$c,'pay-capture',$input);
+    }
     if(!mapPayReady($c)||$q['merchantId']!==$c['merchant_id']||$q['mode']!==$c['mode'])throw new RuntimeException('Payment account unavailable.');
     if($q['state']==='needs-review')throw new InvalidArgumentException('Payment needs review.');
     if($q['state']==='paid')return $action==='pay-accept'?mapPayPublicStatus($q,$c):['state'=>'paid','orderId'=>$q['orderId']];
@@ -35,18 +40,32 @@ function mapPayPublicAction(string $private,array $q,array $c,string $action,arr
         mapPaySave($private,$q);return mapPayPublicStatus($q,$c);
     }
     if(!isset($q['acceptedAt']))throw new InvalidArgumentException('Accept the proposal before payment.');
-    if($action==='pay-order'){
+    if(in_array($action,['pay-order','pay-start'],true)){
+        $redirect=$action==='pay-start';
+        $country=$redirect?mapPayBillingCountry($input['country']??''):'';
+        $method=$input['method']??'paypal';
+        if($redirect&&!in_array($method,['card','paypal'],true))throw new InvalidArgumentException('Choose a supported payment method.');
         if($q['expiresAt']<time())throw new InvalidArgumentException('Proposal expired.');
         if(isset($q['orderId'])){
             $order=mapPayApi($c,'GET','/v2/checkout/orders/'.$q['orderId']);
             $q=mapPayReconcile($private,$q,$c,$order);
             if($q['state']==='paid')return ['orderId'=>$q['orderId'],'state'=>'paid'];
+            if($redirect){
+                if(!isset($q['redirectCheckout'])||$country!==($q['redirectCheckout']['country']??'')||$q['state']!=='payment-created')throw new InvalidArgumentException('Check the existing payment before continuing.');
+                return ['orderId'=>$q['orderId'],'state'=>$q['state'],'redirectUrl'=>mapPayApprovalUrl($q,$order,$c)];
+            }
             if($q['state']!=='payment-created'||($order['status']??'')!=='CREATED'||(isset($q['hold'])||isset($q['captureId'])))
                 throw new InvalidArgumentException('The existing payment attempt needs review.');
             return ['orderId'=>$q['orderId'],'state'=>$q['state']];
         }
         if(isset($q['orderStartedAt']))throw new InvalidArgumentException('The previous payment attempt needs review.');
+        if($redirect)$q['redirectCheckout']=['version'=>1,'state'=>bin2hex(random_bytes(32)),'country'=>$country,'method'=>$method];
         $q['orderStartedAt']??=time();mapPaySave($private,$q);
+        $paypal=['experience_context'=>['brand_name'=>'WROC-LOVE','shipping_preference'=>'NO_SHIPPING','user_action'=>'PAY_NOW']];
+        if($redirect){
+            $paypal['experience_context']+=['landing_page'=>$method==='card'?'GUEST_CHECKOUT':'LOGIN','return_url'=>mapPayReturnUrl($q),'cancel_url'=>mapPayReturnUrl($q,true),'locale'=>str_replace('_','-',mapPayPublicStatus($q,$c)['locale'])];
+            if($country!=='')$paypal['address']=['country_code'=>$country];
+        }
         $order=mapPayApi($c,'POST','/v2/checkout/orders',[
             'intent'=>'CAPTURE','purchase_units'=>[[
                 'reference_id'=>$q['id'],'custom_id'=>$q['id'],'invoice_id'=>'WROC-MAP-'.$q['id'],
@@ -54,11 +73,11 @@ function mapPayPublicAction(string $private,array $q,array $c,string $action,arr
                 'payee'=>['merchant_id'=>$q['merchantId']],
                 'amount'=>['currency_code'=>$q['currency'],'value'=>$q['prices'][$q['currency']]]
             ]],
-            'payment_source'=>['paypal'=>['experience_context'=>['brand_name'=>'WROC-LOVE','shipping_preference'=>'NO_SHIPPING','user_action'=>'PAY_NOW']]]
+            'payment_source'=>['paypal'=>$paypal]
         ],'map-create-'.$q['id']);
         if(!preg_match('/^[A-Z0-9]{8,40}$/D',(string)($order['id']??'')))throw new RuntimeException('Order unavailable.');
         $q['orderId']=$order['id'];mapPayValidateOrder($q,$order,$c);$q['state']='payment-created';mapPaySave($private,$q);
-        return ['orderId'=>$q['orderId'],'state'=>$q['state']];
+        return ['orderId'=>$q['orderId'],'state'=>$q['state']]+($redirect?['redirectUrl'=>mapPayApprovalUrl($q,$order,$c)]:[]);
     }
     if($action==='pay-capture'){
         if(!isset($q['orderId'])||($input['orderId']??'')!==$q['orderId'])throw new InvalidArgumentException('Order unavailable.');
@@ -133,12 +152,15 @@ function mapPayDispatch(string $private,string $actor,?array $user,string $actio
             if(!rateLimit($private,'payment-webhook',120))jsonReply(['error'=>'Too many requests'],429);
             jsonReply(mapPayWebhook($private,$c,(string)file_get_contents('php://input',false,null,0,262145)));
         }
+        if(in_array($action,['pay-return','pay-cancel'],true)&&$method==='GET'){
+            [$q,$return]=mapPayReturnContext($private,$action,$_GET);mapPayPage($private,$q,$return);
+        }
         if($action==='pay-quote'&&$method==='GET'){
             $q=mapPayFromToken($private,(string)($_GET['token']??''));
             if($q&&((approvalFind($private,$q['reference'])['record']['status']??'')==='archived-unpaid'))$q=null;
             mapPayPage($private,$q);
         }
-        if(in_array($action,['pay-status','pay-accept','pay-order','pay-capture'],true)){
+        if(in_array($action,['pay-status','pay-accept','pay-order','pay-capture','pay-start','pay-finish'],true)){
             if($method!=='POST')jsonReply(['error'=>'POST required'],405);
             if(!csrfValid())jsonReply(['error'=>'Refresh and try again'],403);
             if(!rateLimit($private,'map-payment',90))jsonReply(['error'=>'Too many requests'],429);
