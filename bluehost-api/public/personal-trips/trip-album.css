@@ -102,3 +102,6 @@ body[data-album-view=map] .album-intro-photo span{display:none}
 @media(prefers-reduced-motion:reduce){.album-tabs button,.album-route-stop{transition:none}}
 
 @media(max-width:700px){body[data-album-view=map] .album-toolbar{display:none}.album-map-heading p{display:none}.album-map-heading{margin:10px 0 12px}}
+
+/* Match alignment to the server-selected request language. */
+html[dir="ltr"] body{text-align:left}html[dir="rtl"] body{text-align:right}

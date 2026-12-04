@@ -24,7 +24,15 @@
     const accepted = !!current.accepted;
     // Keep the accepted total visible; a reload must retain its locked currency.
     if (accepted && current.currency) { currency.value = current.currency; renderTotal(); }
-    form.hidden = current.expired;
+    form.hidden = current.expired || paid;
+    const confirmation = document.querySelector('#payment-confirmation');
+    document.querySelector('#payment-area').hidden = paid && !!confirmation;
+    if (confirmation) confirmation.hidden = !paid;
+    if (paid && confirmation) {
+      document.querySelector('#paid-total').textContent = `${current.amount || currency.selectedOptions[0].dataset.amount} ${current.currency || currency.value}`;
+      document.querySelector('#paid-next').textContent = current.preparing ? text.preparing : text.paidNext;
+      if (document.activeElement !== confirmation) confirmation.focus({ preventScroll: true });
+    }
     currency.disabled = accepted || paid;
     document.querySelector('#accept').checked = accepted;
     document.querySelector('#accept').disabled = accepted || paid;
@@ -50,6 +58,7 @@
     script.setAttribute('data-csp-nonce', script.nonce);
     await new Promise((resolve, reject) => { script.onload = resolve; script.onerror = reject; document.head.append(script); });
     await window.paypal.Buttons({
+      style: { layout: 'vertical', shape: 'rect', height: 48, disableMaxWidth: true },
       createOrder: async () => (await request('pay-order')).orderId,
       onApprove: async data => { show(text.pending); await request('pay-capture', { orderId: data.orderID }); await refresh(); },
       onCancel: () => show(text.cancelled),

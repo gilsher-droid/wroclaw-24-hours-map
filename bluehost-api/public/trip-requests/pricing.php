@@ -20,11 +20,11 @@ function tripRequestPrice(string $language,int $days): array {
 }
 function tripRequestDelivery(string $language): string {
     $copy=[
-      'he'=>'המפה הדיגיטלית מוכנה ידנית ונשלחת בתוך 24 שעות מקבלת תשלום מאומת וכל פרטי התכנון הדרושים. סבב התאמות אחד כלול.',
-      'en'=>'Your digital map is prepared manually and sent within 24 hours after confirmed payment and receipt of all required planning details. One round of adjustments is included.',
-      'pl'=>'Mapa cyfrowa jest przygotowywana ręcznie i wysyłana w ciągu 24 godzin od potwierdzenia płatności i otrzymania wszystkich niezbędnych informacji do planowania. Jedna runda poprawek jest wliczona w cenę.',
-      'de'=>'Ihre digitale Karte wird von Hand erstellt und innerhalb von 24 Stunden nach bestätigtem Zahlungseingang und Erhalt aller erforderlichen Planungsangaben versendet. Eine Anpassungsrunde ist enthalten.',
-      'cs'=>'Digitální mapa je připravena ručně a odeslána do 24 hodin od potvrzení platby a obdržení všech potřebných údajů pro plánování. Jedno kolo úprav je zahrnuto.'
+      'he'=>'המפה שלך תעבור להכנה לאחר תשלום מאומת ואישור הצוות.',
+      'en'=>'Your map will be prepared after verified payment and team approval.',
+      'pl'=>'Przygotowanie mapy rozpocznie się po potwierdzeniu płatności i zatwierdzeniu przez zespół.',
+      'de'=>'Deine Karte wird nach bestätigter Zahlung und Freigabe durch unser Team vorbereitet.',
+      'cs'=>'Mapa bude připravena po ověření platby a schválení týmem.'
     ];
     if(!isset($copy[$language]))throw new InvalidArgumentException('Invalid planning language.');
     return $copy[$language];

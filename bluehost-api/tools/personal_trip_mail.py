@@ -84,18 +84,23 @@ def build_delivery_email(request, access, *, _server_approved=False):
         raise ValueError('Verify owner approval from protected server storage before delivery')
     context = request_context(request)
     language = context['language']
-    text = COPY[language]
+    text = dict(COPY[language])
+    if access.get('codeMode') == 'issued-four-digit':
+        issued = {'he': ('קוד כניסה:', 'אפשר להיכנס ישירות עם קוד הכניסה האישי שנשלח אליך.'), 'en': ('Access code:', 'Use your personal access code to open your map directly.'), 'pl': ('Kod dostępu:', 'Użyj swojego osobistego kodu dostępu, aby od razu otworzyć mapę.'), 'de': ('Zugangscode:', 'Mit deinem persönlichen Zugangscode kannst du deine Karte direkt öffnen.'), 'cs': ('Přístupový kód:', 'Použijte svůj osobní přístupový kód k přímému otevření mapy.')}
+        text['password'], text['instructions'] = issued[language]
     username = single_line(access.get('username'))
-    password = single_line(access.get('temporaryPassword'))
+    password = single_line(access.get('accessCode') or access.get('temporaryPassword'))
     url = single_line(access.get('loginUrl'))
     parsed = urlsplit(url)
     if (parsed.scheme != 'https' or parsed.netloc != 'api.wroc-love.com'
             or parsed.path != '/personal-trips/' or parsed.query or parsed.fragment):
         raise ValueError('Use only the verified HTTPS login URL without credentials or tracking parameters')
-    # Keep Hebrew labels and Latin-script credentials, references and URLs apart.
+    # The original request language is part of the sign-in URL from the first page.
+    url = 'https://api.wroc-love.com/personal-trips/?lang=' + language
+    # Keep Hebrew labels, Latin-script credentials and URLs apart; references stay internal.
     lines = [text['intro'], '', text['link'], url, '', text['username'], username,
              '', text['password'], password, '', text['instructions'], '',
-             text['privacy'], '', text['reference'], context['reference']]
+             text['privacy']]
     direction = 'rtl' if language == 'he' else 'ltr'
     paragraphs = []
     for index, line in enumerate(lines):
@@ -108,7 +113,7 @@ def build_delivery_email(request, access, *, _server_approved=False):
         paragraphs.append('<p dir="' + item_direction + '">' + content + '</p>')
     key = hashlib.sha256((context['reference'] + '|' + context['recipient'].lower()
                           + '|initial-map-delivery').encode()).hexdigest()
-    return {**context, 'subject': text['subject'], 'body': '\n'.join(lines),
+    return {**context, 'sender': 'giles@wroc-love.com', 'senderName': 'WROC-LOVE', 'subject': text['subject'], 'body': '\n'.join(lines),
             'html': '<!doctype html><html lang="' + language + '" dir="' + direction
                     + '"><meta charset="utf-8"><body>' + ''.join(paragraphs) + '</body></html>',
             'deliveryKey': key}
