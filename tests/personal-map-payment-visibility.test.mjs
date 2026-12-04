@@ -32,46 +32,42 @@ test('gateway cannot store or transmit private link on the public origin',()=>{
  for(const s of [html,script])assert.doesNotMatch(s,/fetch\(|XMLHttpRequest|localStorage|sessionStorage|sendBeacon|analytics\.js|telemetry|mailto:|gtag\(|fbq\(/);
 });
 async function checkout(state,lang,options={}){
- const text={paid:'paid',expired:'expired',pending:'pending',review:'review',before:'before',loading:'loading',accepted:'accepted',unavailable:'unavailable',error:'error'};
- const current={state,accepted:state!=='offered',currency:'EUR',expired:false,clientId:'synthetic-public-client',locale:{he:'he_IL',en:'en_US',pl:'pl_PL',de:'de_DE',cs:'cs_CZ'}[lang],...options};
+ const text={paid:'paid',expired:'expired',pending:'pending',review:'review',before:'before',loading:'loading',accepted:'accepted',unavailable:'unavailable',error:'error',refreshPage:'refresh-page',countryInvalid:'choose-country',returnChecking:'checking',cancelled:'cancelled'};
+ const current={state,accepted:state!=='offered',currency:'EUR',expired:false,canStartFullPage:true,locale:{he:'he_IL',en:'en_US',pl:'pl_PL',de:'de_DE',cs:'cs_CZ'}[lang],...options};
  const events={},currency={selectedOptions:[{dataset:{amount:'50.00'}}],value:'EUR',addEventListener(){}};
  const button={},form={elements:{currency},querySelector:()=>button,addEventListener(k,f){events[k]=f;},reportValidity:()=>true};
- const nodes={'#payment-area':{},'#payment-confirmation':{focus(){}},'#paid-total':{},'#paid-next':{},'#proposal':form,'#payment-copy':{textContent:JSON.stringify(text)},'#payment-status':{},'#total':{},'#accept':{},'#paypal-buttons':{},'#payment-refresh':{addEventListener(){}},'meta[name="csrf-token"]':{content:'synthetic'},'meta[name="csp-nonce"]':{content:'synthetic'}};
- if(options.legacyMarkup) { delete nodes['#payment-confirmation']; delete nodes['#paid-total']; delete nodes['#paid-next']; }
- const calls=[],scripts=[],rendered=[];
- const document={querySelector:s=>nodes[s],createElement:()=>({setAttribute(){}}),head:{append(s){scripts.push(s);s.onload();}}};
- const window={paypal:{Buttons(cfg){return {async render(selector){rendered.push({selector,cfg});}}}}};
- const fetch=async(url,opts)=>{calls.push(url);return {ok:true,json:async()=>current};};
- runInNewContext(read('bluehost-api/public/personal-trips/payment-checkout.js'),{document,window,location:{search:'?token='+token},URL,URLSearchParams,fetch});
- await new Promise(r=>setImmediate(r));return {nodes,calls,scripts,rendered,current};
+ const country={value:'',setCustomValidity(v){this.validation=v;},addEventListener(){}};
+ const buttons=[{value:'card'},{value:'paypal'}];const redirectEvents={};
+ const redirect={querySelector:()=>buttons[0],querySelectorAll:()=>buttons,addEventListener(k,f){redirectEvents[k]=f;},reportValidity:()=>!country.validation};
+ const config={token,countries:['IL','GB','PL','DE','US'],return:options.return||{}};
+ const nodes={'#payment-area':{},'#payment-confirmation':{focus(){}},'#paid-total':{},'#paid-next':{},'#proposal':form,'#payment-copy':{textContent:JSON.stringify(text)},'#payment-status':{},'#total':{},'#accept':{},'#paypal-buttons':{},'#payment-refresh':{addEventListener(){}},'meta[name="csrf-token"]':{content:'synthetic'},'#redirect-payment':redirect,'#billing-country':country,'#billing-countries':{options:[],append(o){this.options.push(o);}},'#payment-session':{textContent:JSON.stringify(config)}};
+ if(options.legacyMarkup) { delete nodes['#payment-confirmation']; delete nodes['#paid-total']; delete nodes['#paid-next']; delete nodes['#redirect-payment']; }
+ const calls=[],bodies=[],scripts=[],rendered=[];
+ const document={documentElement:{lang},querySelector:s=>nodes[s],createElement:()=>({}),head:{append(s){scripts.push(s);throw new Error('No external SDK allowed');}}};
+ const window={};const location={search:'?token='+token,assigned:null,assign(v){this.assigned=v;}};
+ const fetch=async(url,opts)=>{calls.push(url);bodies.push(Object.fromEntries(opts.body)); if(url==='?action=pay-start')return {ok:true,json:async()=>({state:'payment-created',orderId:'TESTORDER12345',redirectUrl:options.redirectUrl||'https://www.paypal.com/checkoutnow?token=TESTORDER12345'})};if(url==='?action=pay-finish')current.state='paid';return {ok:true,json:async()=>current};};
+ runInNewContext(read('bluehost-api/public/personal-trips/payment-checkout.js'),{document,window,location,URL,URLSearchParams,fetch,Intl});
+ await new Promise(r=>setImmediate(r));return {nodes,calls,bodies,scripts,rendered,current,location,country,buttons,submit:async(value)=>{country.value=value;await redirectEvents.submit({preventDefault(){},submitter:buttons[0]});}};
 }
-for(const lang of ['he','en','pl','de','cs'])test('SDK rendering and nonpayment guard states: '+lang,async()=>{
+for(const lang of ['he','en','pl','de','cs'])test('full-page checkout guards and localized named-country list: '+lang,async()=>{
  for(const state of ['offered','payment-pending','needs-review','paid']){
-  const p=await checkout(state,lang);assert.equal(p.rendered.length,0,state);assert.equal(p.scripts.length,0,state);assert.equal(p.nodes['#paypal-buttons'].hidden,true,state);assert.deepEqual(p.calls,['?action=pay-status']);
+  const p=await checkout(state,lang);assert.equal(p.nodes['#redirect-payment'].hidden,true,state);assert.equal(p.scripts.length,0);assert.deepEqual(p.calls,['?action=pay-status']);
  }
- for(const state of ['accepted','payment-created']){
-  const p=await checkout(state,lang);assert.equal(p.rendered.length,1);assert.equal(p.nodes['#paypal-buttons'].hidden,false);assert.equal(p.nodes['#payment-status'].textContent,'accepted');
-  const sdk=new URL(p.scripts[0].src);assert.equal(sdk.hostname,'www.paypal.com');assert.equal(sdk.searchParams.get('locale'),p.current.locale);assert.equal(sdk.searchParams.get('currency'),'EUR');assert.deepEqual(p.calls,['?action=pay-status']);
- }
- const expired=await checkout('accepted',lang,{expired:true});assert.equal(expired.rendered.length,0);assert.equal(expired.nodes['#paypal-buttons'].hidden,true);
- const review=await checkout('needs-review',lang,{expired:true});assert.equal(review.nodes['#payment-status'].textContent,'review');
+ const p=await checkout('accepted',lang);assert.equal(p.nodes['#redirect-payment'].hidden,false);assert.equal(p.nodes['#billing-countries'].options.length,5);assert.deepEqual(p.calls,['?action=pay-status']);
+ if(lang!=='he')for(const o of p.nodes['#billing-countries'].options)assert.doesNotMatch(o.value,/[א-ת]/);
+ const expired=await checkout('accepted',lang,{expired:true});assert.equal(expired.nodes['#redirect-payment'].hidden,true);
+ const legacyOrder=await checkout('payment-created',lang,{canStartFullPage:false});assert.equal(legacyOrder.nodes['#redirect-payment'].hidden,true);
 });
-
-test('payment completion is prominent, paid-only and independent of preparation approval',async()=>{
- for(const preparing of [false,true]){
-  const p=await checkout('paid','en',{amount:'5.00',currency:'GBP',preparing});
-  assert.equal(p.nodes['#payment-confirmation'].hidden,false);assert.equal(p.nodes['#payment-area'].hidden,true);
-  assert.equal(p.nodes['#paid-total'].textContent,'5.00 GBP');assert.equal(p.nodes['#proposal'].hidden,true);
-  assert.equal(p.rendered.length,0);assert.deepEqual(p.calls,['?action=pay-status']);
- }
- const p=await checkout('payment-pending','en');assert.equal(p.nodes['#payment-confirmation'].hidden,true);
+test('selected named country is sent explicitly and checkout uses same-tab navigation only',async()=>{
+ const p=await checkout('accepted','en');await p.submit('Israel (IL)');assert.equal(p.bodies.at(-1).country,'IL');assert.equal(p.bodies.at(-1).method,'card');assert.equal(p.location.assigned,'https://www.paypal.com/checkoutnow?token=TESTORDER12345');assert.equal(p.scripts.length,0);
+ const bad=await checkout('accepted','en');await bad.submit('not a country');assert.deepEqual(bad.calls,['?action=pay-status']);assert.equal(bad.country.validation,'choose-country');
+ for(const url of ['https://evil.test/checkoutnow?token=TESTORDER12345','https://www.paypal.com/checkoutnow?token=OTHER12345']){const q=await checkout('accepted','en',{redirectUrl:url});await q.submit('');assert.equal(q.location.assigned,null);}
 });
-
-test('new checkout script also works while an already-open legacy page is refreshed',async()=>{
- for(const state of ['accepted','paid']){
-  const p=await checkout(state,'en',{legacyMarkup:true});
-  assert.equal(p.nodes['#payment-area'].hidden,false);
-  assert.equal(p.nodes['#payment-status'].textContent,state==='paid'?'paid':'accepted');
-  assert.deepEqual(p.calls,['?action=pay-status']);
- }
+test('payment completion stays paid-only and return confirmation is a bounded POST',async()=>{
+ const p=await checkout('paid','en',{amount:'5.00',currency:'GBP',preparing:true});assert.equal(p.nodes['#payment-confirmation'].hidden,false);assert.equal(p.nodes['#paid-total'].textContent,'5.00 GBP');assert.deepEqual(p.calls,['?action=pay-status']);
+ const ret=await checkout('payment-created','en',{return:{state:'c'.repeat(64),orderId:'TESTORDER12345'}});assert.deepEqual(ret.calls,['?action=pay-finish','?action=pay-status']);assert.equal(ret.bodies[0].orderId,'TESTORDER12345');
+ const cancel=await checkout('payment-created','en',{return:{state:'c'.repeat(64),orderId:'TESTORDER12345',cancelled:true}});assert.deepEqual(cancel.calls,['?action=pay-status']);assert.equal(cancel.nodes['#payment-status'].textContent,'cancelled');
+});
+test('already-open legacy markup asks for refresh without loading a popup SDK or charging',async()=>{
+ for(const state of ['accepted','paid']){const p=await checkout(state,'en',{legacyMarkup:true});assert.equal(p.nodes['#payment-status'].textContent,state==='paid'?'paid':'refresh-page');assert.equal(p.scripts.length,0);assert.deepEqual(p.calls,['?action=pay-status']);}
 });

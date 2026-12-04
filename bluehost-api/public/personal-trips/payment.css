@@ -2,3 +2,7 @@
 
 html[dir="ltr"] body{text-align:left}html[dir="rtl"] body{text-align:right}
 .payment-confirmation{border:2px solid #23734b;border-radius:16px;background:#eef8f1;padding:24px;margin:20px 0;scroll-margin-top:20px}.payment-confirmation h2{font-size:1.7rem;margin-top:0;color:#155c3b}.payment-confirmation strong{display:inline-block;font-size:1.3rem}#paypal-buttons{width:100%;min-width:0;max-width:none}#payment-area{min-width:0;overflow:visible}#paypal-buttons iframe{max-width:100%}body{overflow-wrap:anywhere}@media(max-width:600px){main{margin:8px;padding:16px}.payment-confirmation{padding:18px}}
+
+#billing-country{display:block;width:100%;font-size:1.1rem;padding:14px}#billing-country-help{font-size:.95rem;color:#52697e}#redirect-payment button{width:100%;min-height:52px}#redirect-payment{padding-bottom:14px}
+
+#redirect-payment .paypal-alternative{margin-top:10px;background:#fff;border:1px solid #143f64;color:#143f64}
