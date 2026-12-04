@@ -29,7 +29,13 @@ Never put private queue records into the public website.
 The public GET health check returns readiness and version only. Configuration
 and private queue records must remain unreachable over HTTP. Do not add the
 server directory to the GitHub Pages artifact. Recipient changes require a
-server-only configuration update and a new end-to-end notification check.
+server-side update and a new end-to-end notification check.
+
+New inquiries notify both privately configured owners and the shared personal-map
+inbox `giles@wroc-love.com`, without sending a duplicate if it is already an owner
+destination. Every destination must be accepted by the mail transport before the
+notification state is marked successful. Customer replies, quotes and deliveries
+continue from that domain mailbox. Existing inquiries are not resent.
 
 ## Customer delivery email language
 

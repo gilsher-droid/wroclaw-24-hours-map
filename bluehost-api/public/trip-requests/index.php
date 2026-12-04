@@ -26,6 +26,9 @@ if (!is_file($configPath)) reply(['accepted'=>false,'code'=>'unavailable'],503);
 $config = require $configPath;
 if (!is_array($config) || empty($config['recipients']) || count($config['recipients']) !== 2 || empty($config['rateSalt'])) reply(['accepted'=>false,'code'=>'unavailable'],503);
 foreach($config['recipients'] as $recipient) if(!is_string($recipient)||!filter_var($recipient,FILTER_VALIDATE_EMAIL)||strpbrk($recipient,"\r\n")!==false)reply(['accepted'=>false,'code'=>'unavailable'],503);
+// Keep both private owner destinations and add the shared personal-map inbox once.
+$notificationRecipients=$config['recipients'];
+if(!in_array('giles@wroc-love.com',array_map('strtolower',$notificationRecipients),true))$notificationRecipients[]='giles@wroc-love.com';
 if ($method === 'GET') reply(['ready'=>true,'version'=>2,'approvalGate'=>'owner-required','maxTravelDays'=>10,'requiredDates'=>['arrival','departure'],'pricingVersion'=>TRIP_REQUEST_PRICING_VERSION]);
 if ($method !== 'POST') reply(['accepted'=>false],405);
 if (!in_array($origin, $allowed, true)) reply(['accepted'=>false],403);
@@ -94,11 +97,11 @@ try {
     if (file_put_contents($file,json_encode($record,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT),LOCK_EX)===false)throw new RuntimeException('save');
     $body="New personal-map request. OWNER APPROVAL REQUIRED before production, access or delivery. No payment or booking has been made.\nReference: ".$reference."\n\n".json_encode($details,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
     $headers=['From: WROC-LOVE <giles@wroc-love.com>','Reply-To: '.$email,'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8'];
-    foreach($config['recipients'] as $i=>$recipient){
+    foreach($notificationRecipients as $i=>$recipient){
         if (!is_string($recipient) || !filter_var($recipient,FILTER_VALIDATE_EMAIL) || strpbrk($recipient,"\r\n")!==false) throw new RuntimeException('config');
         $record['notifications'][(string)$i]=mail($recipient,'WROC-LOVE personal trip '.$reference,$body,implode("\r\n",$headers));
     }
-    $record['notificationState']=count(array_filter($record['notifications']))===2?'accepted-by-mail-server':'needs-owner-review';
+    $record['notificationState']=count(array_filter($record['notifications']))===count($notificationRecipients)?'accepted-by-mail-server':'needs-owner-review';
     file_put_contents($file,json_encode($record,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT),LOCK_EX);
     // A receipt proves durable private storage. Mail delivery is tracked separately.
     reply(['accepted'=>true,'reference'=>$reference],201);
