@@ -148,6 +148,31 @@ class Approval(unittest.TestCase):
   try:response=urllib.request.urlopen(req)
   except urllib.error.HTTPError as error:response=error
   return response.status,json.load(response)
+ def test_request_notifies_both_owners_and_domain_mailbox_once(self):
+  import uuid
+  url=self.dates_endpoint()
+  public=self.private.parent/'public/trip-requests'/'index.php'
+  source=public.read_text()
+  stub="""function syntheticDateMail($to,$subject,$body,$headers): bool {
+    $dir=dirname(__DIR__,2).'/trip-requests-private';
+    file_put_contents($dir.'/mail.jsonl',json_encode(['to'=>$to,'headers'=>$headers])."\\n",FILE_APPEND);
+    return !is_file($dir.'/fail-domain') || $to!=='giles@wroc-love.com';
+  }"""
+  source=source.replace('function syntheticDateMail(...$args): bool { return true; }',stub)
+  public.write_text(source)
+  request={'requestId':str(uuid.uuid4()),'name':'Synthetic routing test','email':'synthetic@example.invalid','language':'en','consent':True,'website':'','arrival':'2027-01-01','departure':'2027-01-03','days':3,'adults':1,'children':0,'transport':'walk','pace':'balanced','budget':'mid','interests':[]}
+  status,first=self.submit_dates(url,request);self.assertEqual(status,201)
+  status,repeated=self.submit_dates(url,request);self.assertEqual(status,200);self.assertEqual(first,repeated)
+  mails=[json.loads(line) for line in (self.queue/'mail.jsonl').read_text().splitlines()]
+  self.assertEqual([mail['to'] for mail in mails],['owner@example.invalid','other@example.invalid','giles@wroc-love.com'])
+  self.assertTrue(all('From: WROC-LOVE <giles@wroc-love.com>' in mail['headers'] and 'Reply-To: synthetic@example.invalid' in mail['headers'] for mail in mails))
+  saved=json.loads((self.queue/'requests'/(request['requestId']+'.json')).read_text())
+  self.assertEqual(saved['notificationState'],'accepted-by-mail-server');self.assertEqual(saved['notifications'],[True,True,True])
+  self.assertEqual(saved['status'],'pending-owner-approval');self.assertNotIn('paymentQuote',saved)
+  (self.queue/'rate.json').unlink();(self.queue/'fail-domain').touch()
+  request['requestId']=str(uuid.uuid4());self.assertEqual(self.submit_dates(url,request)[0],201)
+  saved=json.loads((self.queue/'requests'/(request['requestId']+'.json')).read_text())
+  self.assertEqual(saved['notificationState'],'needs-owner-review');self.assertEqual(saved['notifications'],[True,True,False])
  def test_public_dates_required_and_ordered_before_storage_or_notifications(self):
   import uuid
   url=self.dates_endpoint()
