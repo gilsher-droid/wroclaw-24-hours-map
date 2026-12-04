@@ -37,6 +37,7 @@ async function checkout(state,lang,options={}){
  const events={},currency={selectedOptions:[{dataset:{amount:'50.00'}}],value:'EUR',addEventListener(){}};
  const button={},form={elements:{currency},querySelector:()=>button,addEventListener(k,f){events[k]=f;},reportValidity:()=>true};
  const nodes={'#payment-area':{},'#payment-confirmation':{focus(){}},'#paid-total':{},'#paid-next':{},'#proposal':form,'#payment-copy':{textContent:JSON.stringify(text)},'#payment-status':{},'#total':{},'#accept':{},'#paypal-buttons':{},'#payment-refresh':{addEventListener(){}},'meta[name="csrf-token"]':{content:'synthetic'},'meta[name="csp-nonce"]':{content:'synthetic'}};
+ if(options.legacyMarkup) { delete nodes['#payment-confirmation']; delete nodes['#paid-total']; delete nodes['#paid-next']; }
  const calls=[],scripts=[],rendered=[];
  const document={querySelector:s=>nodes[s],createElement:()=>({setAttribute(){}}),head:{append(s){scripts.push(s);s.onload();}}};
  const window={paypal:{Buttons(cfg){return {async render(selector){rendered.push({selector,cfg});}}}}};
@@ -64,4 +65,13 @@ test('payment completion is prominent, paid-only and independent of preparation 
   assert.equal(p.rendered.length,0);assert.deepEqual(p.calls,['?action=pay-status']);
  }
  const p=await checkout('payment-pending','en');assert.equal(p.nodes['#payment-confirmation'].hidden,true);
+});
+
+test('new checkout script also works while an already-open legacy page is refreshed',async()=>{
+ for(const state of ['accepted','paid']){
+  const p=await checkout(state,'en',{legacyMarkup:true});
+  assert.equal(p.nodes['#payment-area'].hidden,false);
+  assert.equal(p.nodes['#payment-status'].textContent,state==='paid'?'paid':'accepted');
+  assert.deepEqual(p.calls,['?action=pay-status']);
+ }
 });

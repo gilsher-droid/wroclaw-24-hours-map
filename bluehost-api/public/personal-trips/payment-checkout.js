@@ -25,10 +25,10 @@
     // Keep the accepted total visible; a reload must retain its locked currency.
     if (accepted && current.currency) { currency.value = current.currency; renderTotal(); }
     form.hidden = current.expired || paid;
-    document.querySelector('#payment-area').hidden = paid;
     const confirmation = document.querySelector('#payment-confirmation');
-    confirmation.hidden = !paid;
-    if (paid) {
+    document.querySelector('#payment-area').hidden = paid && !!confirmation;
+    if (confirmation) confirmation.hidden = !paid;
+    if (paid && confirmation) {
       document.querySelector('#paid-total').textContent = `${current.amount || currency.selectedOptions[0].dataset.amount} ${current.currency || currency.value}`;
       document.querySelector('#paid-next').textContent = current.preparing ? text.preparing : text.paidNext;
       if (document.activeElement !== confirmation) confirmation.focus({ preventScroll: true });
