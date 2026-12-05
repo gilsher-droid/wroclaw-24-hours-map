@@ -202,6 +202,31 @@
     document.head.appendChild(script);
   }
 
+  let demoObserver;
+  function observeDemoMap() {
+    if (location.pathname !== "/personal-trip.html" || !consent.analytics || excluded) return;
+    const map = document.getElementById?.("demo-map");
+    if (!map?.classList?.contains("leaflet-container")) return;
+    const recordVisibleMap = () => {
+      if (!consent.analytics || excluded || sent.gaMap || !(gaId || collector)) return;
+      const box = map.getBoundingClientRect();
+      const height = window.innerHeight || document.documentElement.clientHeight;
+      const width = window.innerWidth || document.documentElement.clientWidth;
+      const visibleHeight = Math.min(box.bottom, height) - Math.max(box.top, 0);
+      const visibleWidth = Math.min(box.right, width) - Math.max(box.left, 0);
+      if (box.height <= 0 || box.width <= 0 || visibleHeight < Math.min(box.height, height) / 4 || visibleWidth <= 0) return;
+      track("map_open", { product_id: "personal-map-demo", source_surface: "personal_trip_demo" });
+      sent.gaMap = true;
+      demoObserver?.disconnect();
+    };
+    if (!demoObserver && typeof IntersectionObserver === "function") {
+      demoObserver = new IntersectionObserver(recordVisibleMap, { threshold: [0, 0.25, 0.5, 1] });
+      demoObserver.observe(map);
+    }
+    // Recheck on consent too: the map can already be on screen when consent is granted.
+    recordVisibleMap();
+  }
+
   function emitInitialEvents() {
     if (excluded) return;
     const base = context();
@@ -215,6 +240,7 @@
         track("map_open");
         sent.gaMap = true;
       }
+      observeDemoMap();
       if (selectedGuidePlace() && !sent.gaPlace) {
         track("place_open", { canonical_place_id: selectedGuidePlace(), source_surface: "guided_map_deeplink" });
         sent.gaPlace = true;

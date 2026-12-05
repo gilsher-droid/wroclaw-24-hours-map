@@ -15,6 +15,7 @@ function page(url, config = {}, storage = new Map(), environment = {}) {
     documentElement: { lang: location.searchParams.get("lang") || "he" },
     head: { appendChild: (script) => scripts.push(script) },
     createElement: () => ({}),
+    getElementById: (id) => id === "demo-map" ? environment.demoMap || null : null,
     addEventListener: (name, handler) => listeners.set(name, handler),
   };
   const sessionStorage = {
@@ -22,8 +23,8 @@ function page(url, config = {}, storage = new Map(), environment = {}) {
     setItem: (key, value) => storage.set(key, value),
     removeItem: (key) => storage.delete(key),
   };
-  const window = { WROC_ANALYTICS_CONFIG: config };
-  vm.runInNewContext(source, { window, document, location, sessionStorage, URL, URLSearchParams, Date: environment.Date || Date, console });
+  const window = { WROC_ANALYTICS_CONFIG: config, innerHeight: 800, innerWidth: 1200 };
+  vm.runInNewContext(source, { window, document, location, sessionStorage, URL, URLSearchParams, Date: environment.Date || Date, IntersectionObserver: environment.IntersectionObserver, console });
   const calls = () => Array.from(window.dataLayer || [], (entry) => Array.from(entry));
   return { window, document, scripts, listeners, calls, storage };
 }
@@ -289,5 +290,63 @@ test("Meta source aliases group correctly without rewriting campaign attribution
     const event = state.calls().find(c => c[1] === "page_view")[2];
     assert.equal(event.traffic_source, grouped);
     assert.equal(event.utm_source, source);
+  }
+});
+
+function demoEnvironment({ visible = false, rendered = true } = {}) {
+  let top = visible ? 100 : 1500, callback, disconnected = false;
+  const demoMap = {
+    classList: { contains: name => rendered && name === "leaflet-container" },
+    getBoundingClientRect: () => ({ top, bottom: top + 470, left: 0, right: 600, height: 470, width: 600 }),
+  };
+  class IntersectionObserver {
+    constructor(cb) { callback = cb; }
+    observe() {}
+    disconnect() { disconnected = true; }
+  }
+  return { demoMap, IntersectionObserver, show: () => { top = 100; callback?.(); }, callback: () => callback?.(), disconnected: () => disconnected };
+}
+
+test("a tagged landing is not a map open until its rendered demo is visible", () => {
+  const env = demoEnvironment();
+  const state = page("https://wroc-love.com/personal-trip.html?lang=pl&utm_source=ig&utm_medium=paid_social&utm_campaign=sample&utm_id=campaign-fixture&utm_content=ad-fixture", { ga4MeasurementId: "G-ABC123" }, new Map(), env);
+  state.window.WROC_ANALYTICS.setConsent({ analytics: true });
+  assert.deepEqual(state.calls().filter(c => c[0] === "event").map(c => c[1]), ["page_view"]);
+  env.show(); env.callback(); state.window.WROC_ANALYTICS.setConsent({ analytics: true });
+  const maps = state.calls().filter(c => c[1] === "map_open");
+  assert.equal(maps.length, 1);
+  assert.equal(maps[0][2].product_id, "personal-map-demo");
+  assert.equal(maps[0][2].source_surface, "personal_trip_demo");
+  assert.equal(maps[0][2].utm_content, "ad-fixture");
+  assert.equal(maps[0][2].utm_id, "campaign-fixture");
+  assert.equal(env.disconnected(), true);
+});
+
+test("visible demo waits for analytics consent and never replays an unseen withdrawn view", () => {
+  const env = demoEnvironment({ visible: true });
+  const state = page("https://wroc-love.com/personal-trip.html?lang=en", { ga4MeasurementId: "G-ABC123" }, new Map(), env);
+  assert.equal(state.calls().length, 0);
+  state.window.WROC_ANALYTICS.setConsent({ marketing: true });
+  assert.equal(state.calls().length, 0);
+  state.window.WROC_ANALYTICS.setConsent({ analytics: true });
+  assert.equal(state.calls().filter(c => c[1] === "map_open").length, 1);
+  const hidden = demoEnvironment();
+  const other = page("https://wroc-love.com/personal-trip.html", { ga4MeasurementId: "G-ABC123" }, new Map(), hidden);
+  other.window.WROC_ANALYTICS.setConsent({ analytics: true });
+  other.window.WROC_ANALYTICS.setConsent({ analytics: false });
+  hidden.show();
+  assert.equal(other.calls().filter(c => c[1] === "map_open").length, 0);
+});
+
+test("missing or unrendered demos and excluded QA never produce demo map opens", () => {
+  for (const [url, env] of [
+    ["https://wroc-love.com/personal-trip.html", {}],
+    ["https://wroc-love.com/personal-trip.html", demoEnvironment({ visible: true, rendered: false })],
+    ["https://wroc-love.com/personal-trip.html?analytics_exclude=1", demoEnvironment({ visible: true })],
+  ]) {
+    const state = page(url, { ga4MeasurementId: "G-ABC123" }, new Map(), env);
+    state.window.WROC_ANALYTICS.setConsent({ analytics: true });
+    env.show?.();
+    assert.equal(state.calls().filter(c => c[1] === "map_open").length, 0);
   }
 });
