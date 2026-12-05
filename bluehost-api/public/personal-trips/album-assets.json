@@ -1,5 +1,5 @@
 {
-  "album-bootstrap.js": "655a2c91903a36e3f1c69af484d846b7864801434d33a3ea132ab49d47b5306d",
+  "album-bootstrap.js": "b88c928e05bf8600389a10815c599c2454f6d082345fff9995df311a968d2ac0",
   "album-server-copy.js": "934f9610b82d619febcd08959533516f51278a9ea8ee723a213ff0715fc29d16",
   "album-server-store.js": "61cd7b07cbf37dcb7dbb0819b0f4b08d5c67136d280853c94e4f163e9ff08b52",
   "app.css": "5c71256ab6f49a5b1d9481b79fdb485e6fca4345e79da23bb59057f6d65e8e15",
@@ -11,6 +11,7 @@
   "dining-taxonomy.js": "a0a22223924ceec5a7d867185e49edbe5c2fbd74cace30ceb23e1bd6f0896369",
   "guide-video.css": "383b9e215e644c680a4d9749bb6e95c8a462b92293c5b652e6f50903d39a0828",
   "guide-video.js": "c600d418b204f3bffb221947ea1b8fb185b0b31be6f71dbcd6d3dba988d8fe8e",
+  "map-activity.js": "1675448d53eacc512ef8a11b26e142bbc68763b8146192ca2875975cdb197769",
   "map-nearby.css": "49437c71f690343e8732d004de1f384a8fd69279dd3773e79b3c0df2281a6f0f",
   "map-nearby.js": "ba0e19bfed5f3e92624eda9e2ed9d1ba6456d0d6e312ba74c9c8d6c38c8f6775",
   "map-tiles.css": "5a8439f704608258b8cc613cdd9694c1a5db99e3153fd7e2e8be19bc42986cb8",
@@ -19,6 +20,8 @@
   "nearby-places.json": "d0a2e16b2b34fe9035eff56c4a839e18df04bb4e88de3068db41ab7003ad0bff",
   "owner-access.css": "aff07249f1908ed47fa37715478f910679115473ac4ceb952c99880361fe701f",
   "owner-access.js": "fa3bab3b883922de8db97eb8b266d1318913157e59cd5a95e8a1197afb783f3b",
+  "owner-maps.css": "e8cdc3430ee49fd016d55b313dc3743b78a63ee13d8b429c8cd42944cb777fdb",
+  "owner-maps.js": "93c9d95b639a59eb9640f3a1c9115e700033e39454442e9e56ee88e74504eff5",
   "payment-checkout.js": "fc1993d6b9b95efe6c03341f085db6637416df01b9d0d067b7831d1e1797b110",
   "payment.css": "05a3d2ab7e5a07c19c4b845c2bd6682dada0b08a6b7acae1c2f4a35b448ee7f3",
   "personal-place-panel.js": "53f2ace424f7069bd9265b03a43e569c6f264616fd1648586a5958c62c34c275",
@@ -27,7 +30,7 @@
   "place-ai.js": "e6673fd1f6f32bf3efb45036c6ece496f44c775686a16f640c7d73dfc3bff5b7",
   "place-panel-copy.js": "8aff46aeb29598bcc27f6a2e82eebd7771c702cbd1c37cff075398daaf22a293",
   "place-panel.css": "7a28bba81efd48f4caac2be95a573165b8f58f5e2d0c70f8fb561539aee5fda0",
-  "place-panel.js": "09fd499d1bd496a3978776173247b418c20ed786c41f5780d04f1317bd6f63b6",
+  "place-panel.js": "27a98036059147b0c49aab688cfada2a04f0ab44261ee3fd039a563d21250a52",
   "place-popup-photo.css": "83ddfda75bdd911c815a23abb74404dfcf30d77e1e99d062fffc1848e25a6d13",
   "place-popup-photo.js": "7d89998a1c216879933504db4043c567bc63d3aa04f9e066beac30c4d0dcd31b",
   "public-catalog.js": "1263d1045b7a76146850e39b6c0743103b53117474c843779f02fbc4ea332534",
@@ -36,7 +39,7 @@
   "trip-album-copy.js": "76b8ad865a63128b304057ef8add465a4fe9334734d16731694bc4a8f942839b",
   "trip-album-model.js": "cc357c597c3a6781d06460f4d9c2eba459577a0a81ce6a39306c726c7278ef6b",
   "trip-album.css": "4aa29f1543405e3f3b24d68dd30f21ec520f023ffabe7693e7443b0eaa799a58",
-  "trip-album.js": "fbaaade4c0f43a7b6a1194ddee2a5cd6d14ddf8ce56e1222e5aa52b1de58ecb1",
+  "trip-album.js": "3c2e55a43580e92f5729671b829227797eeabca7db304528c7c9bce7f9678d3a",
   "youtube-video-hosting.js": "f2ad2dd2a4601a51a0452b76c3046808e98b4e7084716223fa4121bda9df235d",
   "youtube-video.js": "f5093a10884087ed0a100898d4d36f3c7ca1b1eacba35a832577370d63865c63"
 }

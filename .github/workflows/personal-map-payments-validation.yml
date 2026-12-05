@@ -6,6 +6,8 @@ on:
       - 'personal-trip*'
       - 'checkout*'
       - 'tests/personal-map-payments.test.py'
+      - 'tests/personal-map-activity.test.py'
+      - 'tests/personal-map-activity-client.test.mjs'
       - 'tests/unpaid-request-retention.test.php'
       - 'tests/personal-trip-access-retirement.test.py'
       - '.github/workflows/personal-map-payments-validation.yml'
@@ -28,5 +30,7 @@ jobs:
           python3 tests/personal-map-payments.test.py
           python3 tests/personal-trip-approval.test.py
           python3 tests/personal-trip-owner-admin.test.py
+          python3 tests/personal-map-activity.test.py
+          node --test tests/personal-map-activity-client.test.mjs
           python3 tests/personal-trip-access-retirement.test.py
           node --test tests/personal-trip.test.mjs

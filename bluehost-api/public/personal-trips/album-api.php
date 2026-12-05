@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/album-repository.php';
+require_once __DIR__.'/map-activity.php';
 function albumRoute(string $private,array $user):array {
  $reference=(string)($user['route']??'');if(!preg_match('/^WL-[A-Z0-9]{12}$/D',$reference))jsonReply(['error'=>'missing'],404);
  $route=readRecord($private.'/routes/'.$reference.'.json');if(!$route||!is_array($route['days']??null)||!is_array($route['places']??null))jsonReply(['error'=>'missing'],404);return nearbyMerge($private,$GLOBALS['managedOwner']?:$GLOBALS['key'],$route,$user['language']??'he');
@@ -23,6 +24,7 @@ function albumDispatch(string $private,string $key,?array $user,string $action,s
  if($action==='album'){
   if($method!=='GET')jsonReply(['error'=>'invalid'],405);header('Content-Type: text/html; charset=utf-8');require __DIR__.'/album-page.php';exit;
  }
+ if($action==='album-event')personalActivityDispatch($private,$key,$user,$route,$method);
  if($action==='album-open'){
   if($method!=='POST')jsonReply(['error'=>'invalid'],405);
   if(!csrfValid())jsonReply(['error'=>'csrf'],403);
