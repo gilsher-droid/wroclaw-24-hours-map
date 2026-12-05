@@ -39,6 +39,13 @@ class Counters(unittest.TestCase):
   code="require $argv[1];for($i=0;$i<25;$i++)place_analytics_write([['event'=>'place_open','site_language'=>'he']],false,$argv[2]);"
   with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda _:subprocess.run([PHP,'-r',code,str(self.base/'place-analytics.php'),str(self.base/'concurrent')],check=True),range(4)))
   data=json.loads(next((self.base/'concurrent').glob('*.json')).read_text());self.assertEqual(sum(r['count'] for r in data['rows'].values()),100)
+ def test_public_demo_context_is_retained_separately_from_delivered_maps(self):
+  event={'event':'map_open','site_language':'pl','product_id':'personal-map-demo','source_surface':'personal_trip_demo','utm_source':'ig','utm_medium':'paid_social','utm_content':'ad-fixture'}
+  body={'version':1,'consent':True,'test':True,'events':[event]}
+  self.assertEqual(self.request(body)[0],204)
+  rows=json.loads(self.request(path='/report.php?test=1')[1])['rows']
+  self.assertTrue(any(r['dimensions']==event for r in rows))
+  self.assertNotIn('personal-map-demo',json.dumps(json.loads(self.request(path='/report.php')[1])))
  def test_campaign_and_post_tokens_are_reported_without_personal_data(self):
   body={'version':1,'consent':True,'test':True,'events':[{'event':'map_open','site_language':'pl','utm_source':'instagram','utm_medium':'paid_social','utm_campaign':'wang_pl','utm_id':'12345','utm_content':'ig_reel_20261120_v1','arrival_basis':'utm','arrival_source':'instagram','arrival_medium':'paid_social','session_id':'PRIVATE','page_referrer':'https://private.example/secret'}]}
   self.assertEqual(self.request(body)[0],204)

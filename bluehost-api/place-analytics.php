@@ -19,7 +19,7 @@ function place_analytics_clean(array $event, array $catalog): ?array {
         'link_type'=>['social','navigation','official_site','booking'],
         'radius_band'=>['up-to-500','501-1000','over-1000'],
         'traffic_source'=>['direct','google','facebook','instagram','bing','youtube','other'],
-        'source_surface'=>['website','map','nearby','experiences','personal_trip','experience_map','map_nearby','guided_map','guided_map_deeplink','news_ticker','product_navigation','map_product','campaign_landing','homepage'],
+        'source_surface'=>['website','map','nearby','experiences','personal_trip','personal_trip_demo','experience_map','map_nearby','guided_map','guided_map_deeplink','news_ticker','product_navigation','map_product','campaign_landing','homepage'],
     ];
     foreach($sets as $key=>$values) if(is_string($event[$key]??null)&&in_array($event[$key],$values,true)) $row[$key]=$event[$key];
     foreach(['canonical_place_id'=>'places','canonical_experience_id'=>'experiences'] as $key=>$group) {
@@ -27,7 +27,7 @@ function place_analytics_clean(array $event, array $catalog): ?array {
         if(is_string($id)&&isset($catalog[$group][$id])) $row[$key]=$id;
     }
     $product=$event['product_id']??'';
-    if(is_string($product)&&in_array($product,['wroclaw-24-hours','wroclaw-four-days','wroclaw-christmas','lifestyle-guide','lower-silesia-excursions','cultural-adventure','guided-city-map'],true)) $row['product_id']=$product;
+    if(is_string($product)&&in_array($product,['wroclaw-24-hours','wroclaw-four-days','wroclaw-christmas','lifestyle-guide','lower-silesia-excursions','cultural-adventure','guided-city-map','personal-map-demo'],true)) $row['product_id']=$product;
     $category=$event['category']??'';
     if(is_string($category)&&in_array($category,['all','eat','coffee','drink','museums','sights','parks','waterside','dwarfs','shopping','heritage','question-0','question-1','question-2','question-3','question-4'],true)) $row['category']=$category;
     if(in_array((int)($event['video_percent']??0),[25,50,75,100],true)) $row['video_percent']=(int)$event['video_percent'];
