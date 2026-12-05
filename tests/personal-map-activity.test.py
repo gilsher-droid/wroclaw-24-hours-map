@@ -43,7 +43,7 @@ class Actions(unittest.TestCase):
   c=self.context();self.assertEqual(self.event(c),200)
   scope=hashlib.sha256((self.alice+'|WL-000000000000').encode()).hexdigest();path=self.private/'map-activity'/f'{scope}.json';s=json.loads(path.read_text());s['customer']['total']='broken';path.write_text(json.dumps(s))
   self.assertEqual(self.event(c),503)
-  self.context('owner','&customer='+self.alice);page=self.get('?action=admin')[1];self.assertIn('מדידת הפעולות אינה זמינה'.encode(),page)
+  self.context('owner','&customer='+self.alice);page=self.get('?action=admin')[1];self.assertIn('Action measurement is currently unavailable'.encode(),page)
  def test_recent_history_is_bounded_and_dashboard_escapes_names(self):
   c=self.context()
   for _ in range(110):self.assertEqual(self.event(c),200)
