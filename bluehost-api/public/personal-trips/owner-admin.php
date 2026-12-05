@@ -22,6 +22,16 @@ function ownerAudit(string $private,string $actor,string $customer,string $actio
  $line=json_encode(['at'=>gmdate('c'),'actor'=>$actor,'customer'=>$customer,'action'=>$action],JSON_THROW_ON_ERROR)."\n";
  try{if(!flock($file,LOCK_EX)||fwrite($file,$line)!==strlen($line)||!fflush($file))jsonReply(['error'=>'audit unavailable'],503);}finally{fclose($file);}
 }
+function ownerCustomerName(string $private,array $entry): string {
+ $record=$entry['record'];$route=$entry['route'];
+ $ref=(string)($record['route']??'');
+ $request=function_exists('approvalFind')?approvalFind($private,$ref):null;
+ $names=readRecord($private.'/owner-customer-names.json')??[];
+ foreach([$record['name']??null,$names[$ref]??null,$request['record']['details']['name']??null,$record['customerName']??null,$route['customerName']??null,$route['customer']['name']??null] as $name){
+  if(is_string($name)&&trim($name)!=='')return trim($name);
+ }
+ return 'Customer name unavailable';
+}
 function ownerDashboard(string $private): never {
  header('Content-Type: text/html; charset=utf-8');
  $usage=null;$activation=null;$usageReady=true;try{$usage=new PersonalMapUsage($private);$activation=$usage->activation();}catch(Throwable){$usageReady=false;}
@@ -30,7 +40,8 @@ function ownerDashboard(string $private): never {
   $customer=basename($path,'.json');$entry=ownerCustomer($private,$customer);if(!$entry)continue;
   $route=$entry['route'];$url='?action=album&customer='.$customer;
   $summary=null;if($usageReady)try{$summary=$usage->summary($customer,(string)$entry['record']['route']);}catch(Throwable){}
-  ?><article class="owner-map-card"><h2><?=h((string)($route['title']??'מפה אישית'))?></h2><p><?=h((string)($route['dates']??''))?></p><p dir="ltr"><?=h((string)$entry['record']['route'])?></p><?php personalUsageHtml($summary);if($usageReady&&$activation===null):?><label><input form="usage-setup" type="checkbox" name="excluded[]" value="<?=h($customer)?>"> Demo / test map. Exclude from customer counts.</label><?php endif;?><a class="action-link" href="<?=h($url)?>">Open map and album</a><a class="action-link" href="?action=owner-access&amp;customer=<?=h($customer)?>">Reset access &amp; resend</a></article><?php
+  ?><article class="owner-map-card"><p class="owner-customer-name" dir="auto"><strong>Customer: <bdi><?=h(ownerCustomerName($private,$entry))?></bdi></strong></p><h2 dir="auto"><?=h((string)($route['title']??'מפה אישית'))?></h2><p><?=h((string)($route['dates']??''))?></p><p dir="ltr"><?=h((string)$entry['record']['route'])?></p><?php personalUsageHtml($summary);if($usageReady&&$activation===null):?><label><input form="usage-setup" type="checkbox" name="excluded[]" value="<?=h($customer)?>"> Demo / test map. Exclude from customer counts.</label><?php endif;?><a class="action-link" href="<?=h($url)?>">Open map and album</a><a class="action-link" href="?action=owner-access&amp;customer=<?=h($customer)?>">Reset access &amp; resend</a></article><?php
  }
  ?></section></main></body></html><?php exit;
 }
+
