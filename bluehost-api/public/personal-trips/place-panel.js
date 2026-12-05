@@ -13,11 +13,11 @@
  const icon=key=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]||paths.about}"></path></svg>`;
  const photo=p=>p.media?.thumbnail||p.media?.photos?.[0]||'';
  function button(p,lang,action,label){return `<button type="button" data-place-panel-action="${action}" data-place="${esc(p.id)}" data-language="${lang}">${icon(action)}<span>${esc(label)}</span></button>`;}
- function actions(p,lang){const t=text(lang),c=p.location?.coordinates;let result='';if(c)result+=`<a href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}" target="_blank" rel="noopener noreferrer">${icon('navigate')}<span>${esc(t.navigate)}</span></a>`;
+ function actions(p,lang){const t=text(lang),c=p.location?.coordinates;let result='';if(c)result+=`<a data-map-navigate="${esc(p.id)}" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}" target="_blank" rel="noopener noreferrer">${icon('navigate')}<span>${esc(t.navigate)}</span></a>`;
   for(const platform of ['facebook','instagram']){const post=window.WROC_CATALOG.getSocialPost(p,platform,lang);if(post&&post.context!=='language-channel'&&/^https:\/\/(?:www\.)?(?:facebook|instagram)\.com\//.test(post.url))result+=`<a href="${esc(post.url)}" target="_blank" rel="noopener noreferrer"><span class="panel-social ${platform}" aria-hidden="true">${platform==='facebook'?'f':'◎'}</span><span>${t[platform]}</span></a>`;}
   if(p.media?.photos?.length)result+=button(p,lang,'photos',t.photos);
   if(p.media?.videos?.length)result+=button(p,lang,'videos',t.clips);
-  result+=window.WROC_GUIDE_VIDEO?.button(p.id,lang)||'';
+  result+=(window.WROC_GUIDE_VIDEO?.button(p.id,lang)||'').replace('<a ',`<a data-map-guide="${esc(p.id)}" `);
   result+=window.WROC_PLACE_AI?.button(p,lang)||'';
   result+=button(p,lang,'about',t.about);return result;
  }
@@ -30,6 +30,7 @@
   if(kind==='about'){const p=document.createElement('p');p.textContent=local(place.description,lang);p.style.whiteSpace='pre-line';stage.append(p);const url=place.links?.website||place.links?.officialWebsite;if(/^https:\/\//.test(url||'')){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=t.website;stage.append(a);}return;}
   const list=items();if(!list?.length){stage.textContent=t.noMedia;return;}index=(index+list.length)%list.length;
   if(kind==='photos'){const img=document.createElement('img');img.src=list[index];img.alt=name(place,lang);stage.append(img);}else stage.innerHTML=window.WROC_YOUTUBE_VIDEO.html(typeof list[index]==='string'?list[index]:list[index].src,name(place,lang),lang);
+  window.WROC_PERSONAL_ACTION?.(kind==='photos'?'photo_view':'video_open',{placeId:place.id,index});
   dialog.querySelector('#canonical-media-count').textContent=`${index+1} / ${list.length}`;dialog.querySelector('#canonical-media-prev').setAttribute('aria-label',t.previous);dialog.querySelector('#canonical-media-next').setAttribute('aria-label',t.next);
  }
  function step(delta){if(kind==='about')return;index+=delta;paint();}

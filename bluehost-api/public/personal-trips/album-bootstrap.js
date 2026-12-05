@@ -10,6 +10,7 @@
    openingPending=true;
    try{const response=await fetch('?action=album-open'+scope,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'X-CSRF-Token':context.csrf,'X-Map-Open-Token':context.usageToken}});if(response.ok)openingSent=true;}catch{}finally{openingPending=false;}
   };
+  try{await script('map-activity.js');}catch{}
   const trip=context.route;window.WROC_ALBUM_ROUTE=trip.days.map(d=>[...new Set([...d.stops,...(d.food||[])].map(s=>s.placeId))]);
   if(!window.WROC_ALBUM_ROUTE.length||window.WROC_ALBUM_ROUTE.some(ids=>!ids.length))throw Error('route');
   await script('public-catalog.js');const publicCatalog=window.WROC_CATALOG;window.WROC_NEARBY_CATALOG=publicCatalog;
