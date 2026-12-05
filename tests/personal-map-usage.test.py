@@ -41,7 +41,7 @@ class Usage(unittest.TestCase):
   self.opened(alice);self.assertIsNone(self.state(self.alice))
   self.activate(True);before=(self.folder/'activation.json').read_bytes();self.activate(False);self.assertEqual((self.folder/'activation.json').read_bytes(),before)
   self.assertIsNone(self.state(self.alice));page=self.get('?action=admin')[1]
-  self.assertIn('פתיחות לקוח שנמדדו: <strong>0</strong>'.encode(),page);self.assertIn('מפת הדגמה / בדיקה'.encode(),page);self.assertIn('מדידת פתיחות החלה:'.encode(),page)
+  self.assertIn('Measured customer openings: <strong>0</strong>'.encode(),page);self.assertIn('Demo / test map'.encode(),page);self.assertIn('Opening measurement started:'.encode(),page)
  def test_valid_customer_opening_deduplicates_and_background_does_not_count(self):
   self.activate();alice=self.client_for('alice');ctx=self.context(alice)
   for action in ['album','route','album-context','album-list']:
@@ -88,6 +88,6 @@ class Usage(unittest.TestCase):
  def test_corrupt_storage_not_reported_as_zero_and_does_not_change_account(self):
   self.activate();alice=self.client_for('alice');self.opened(alice)
   scope=hashlib.sha256((self.alice+'|WL-000000000000').encode()).hexdigest();(self.folder/(scope+'.json')).write_text('{broken')
-  self.assertEqual(self.opened(alice)[0],503);self.assertIn('נתוני פתיחות אינם זמינים'.encode(),self.get('?action=admin')[1])
+  self.assertEqual(self.opened(alice)[0],503);self.assertIn('Opening data is unavailable'.encode(),self.get('?action=admin')[1])
 
 if __name__=='__main__':unittest.main()
