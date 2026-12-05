@@ -7,9 +7,14 @@ final class PersonalMapActivity {
  public function __construct(private string $private){$this->dir=$private.'/map-activity';if(!is_dir($this->dir)&&!mkdir($this->dir,0700,true)&&!is_dir($this->dir))throw new RuntimeException('storage');chmod($this->dir,0700);}
  private function transact(string $name,callable $fn):mixed {
   $path=$this->dir.'/'.$name; $lock=fopen($path.'.lock','c+');if(!$lock)throw new RuntimeException('storage');chmod($path.'.lock',0600);
-  try{if(!flock($lock,LOCK_EX))throw new RuntimeException('storage');$state=null;if(is_file($path.'.json')){if(filesize($path.'.json')>524288)throw new RuntimeException('bound');$state=json_decode((string)file_get_contents($path.'.json'),true,32,JSON_THROW_ON_ERROR);if(!is_array($state)||($state['version']??null)!==1)throw new RuntimeException('state');}
+  try{if(!flock($lock,LOCK_EX))throw new RuntimeException('storage');$state=null;if(is_file($path.'.json')){if(filesize($path.'.json')>524288)throw new RuntimeException('bound');$state=json_decode((string)file_get_contents($path.'.json'),true,32,JSON_THROW_ON_ERROR);if(!is_array($state)||($state['version']??null)!==1)throw new RuntimeException('state');self::validateState($name,$state);}
    [$next,$result]=$fn($state);if($next!==$state){$json=json_encode($next,JSON_THROW_ON_ERROR);if(strlen($json)>524288)throw new RuntimeException('bound');$tmp=tempnam($this->dir,'.atomic-');if(!$tmp)throw new RuntimeException('storage');try{chmod($tmp,0600);if(file_put_contents($tmp,$json)!==strlen($json)||!rename($tmp,$path.'.json'))throw new RuntimeException('storage');}finally{if(is_file($tmp))unlink($tmp);}}return $result;
   }finally{flock($lock,LOCK_UN);fclose($lock);}
+ }
+ private static function validateState(string $name,array $s):void {
+  if($name==='activation'){if(!is_int($s['startedAt']??null)||$s['startedAt']<1)throw new RuntimeException('state');return;}
+  if(!is_array($s['seen']??null)||count($s['seen'])>200)throw new RuntimeException('state');
+  foreach(['customer','owner','excluded'] as $class){$b=$s[$class]??null;if(!is_array($b)||!is_int($b['total']??null)||$b['total']<0||$b['total']>1000000000)throw new RuntimeException('state');foreach(['types','places','days','recent'] as $key)if(!is_array($b[$key]??null))throw new RuntimeException('state');if(count($b['places'])>500||count($b['recent'])>100||array_diff(array_keys($b['types']),self::TYPES))throw new RuntimeException('state');foreach(['types','places','days'] as $key)foreach($b[$key] as $count)if(!is_int($count)||$count<1||$count>$b['total'])throw new RuntimeException('state');if(array_sum($b['types'])!==$b['total'])throw new RuntimeException('state');foreach($b['recent'] as $e)if(!is_array($e)||!in_array($e['type']??null,self::TYPES,true)||!is_int($e['at']??null)||$e['at']<1)throw new RuntimeException('state');}
  }
  public function activation():array{return $this->transact('activation',function($s){$s??=['version'=>1,'startedAt'=>time()];return [$s,$s];});}
  public static function event(array $input,array $route):array {

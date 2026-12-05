@@ -39,6 +39,11 @@ class Actions(unittest.TestCase):
   c=self.context('bob');self.assertEqual(self.event(c),200);s=self.state(self.bob);self.assertEqual(s['excluded']['total'],1);self.assertEqual(s['customer']['total'],0)
   self.assertEqual((self.private/'map-activity').stat().st_mode&0o777,0o700)
   for p in (self.private/'map-activity').glob('*'):self.assertEqual(p.stat().st_mode&0o777,0o600)
+ def test_corrupt_activity_is_unavailable_not_zero(self):
+  c=self.context();self.assertEqual(self.event(c),200)
+  scope=hashlib.sha256((self.alice+'|WL-000000000000').encode()).hexdigest();path=self.private/'map-activity'/f'{scope}.json';s=json.loads(path.read_text());s['customer']['total']='broken';path.write_text(json.dumps(s))
+  self.assertEqual(self.event(c),503)
+  self.context('owner','&customer='+self.alice);page=self.get('?action=admin')[1];self.assertIn('מדידת הפעולות אינה זמינה'.encode(),page)
  def test_recent_history_is_bounded_and_dashboard_escapes_names(self):
   c=self.context()
   for _ in range(110):self.assertEqual(self.event(c),200)
