@@ -369,5 +369,63 @@ window.WROC_PLACE_VISIT_UPDATES = Object.freeze([
       "de": "Schloss Książ kündigt Daisy. A Christmas Story für 1. Dezember bis 10. Januar 2027 an, mit rund 200 Weihnachtsbäumen und geschmückten Räumen. Zum Stand dieser Ausgabe vom 30. November ist die Eröffnung noch geplant. Zeiten, Karten und enthaltene Besichtigungsrouten prüfen.",
       "cs": "Zámek Książ oznamuje Daisy. A Christmas Story od 1. prosince do 10. ledna 2027, s přibližně 200 vánočními stromky a vyzdobenými pokoji. K datu vydání 30. listopadu jde stále o plánované otevření. Ověřte časy, vstupenky a prohlídkové trasy."
     }
+  },
+  {
+    "id": "weekly-2026-12-07-tree",
+    "canonicalPlaceId": "rynek",
+    "kind": "visitor-service-update",
+    "status": "confirmed",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13",
+    "eventStartDate": "2026-12-04",
+    "verifiedAt": "2026-12-07",
+    "title": {
+      "he": "עץ חג המולד בריינק כבר מואר",
+      "en": "The Rynek Christmas tree is illuminated",
+      "pl": "Choinka na Rynku już rozświetlona",
+      "de": "Der Weihnachtsbaum am Rynek leuchtet",
+      "cs": "Vánoční strom na Rynku už svítí"
+    },
+    "text": {
+      "he": "העירייה תיעדה את הדלקת העץ ב־4 בדצמבר. השנה אפשר להיכנס למנהרה שבתוכו ולהצטלם. שלבו את הביקור בהליכה בשוק הקיים; אין כאן פתיחה של שוק נוסף.\nRynek",
+      "en": "The city documented the tree lighting on 4 December. This year a tunnel inside offers a photo stop. Combine it with the existing Christmas market.",
+      "pl": "Miasto udokumentowało rozświetlenie choinki 4 grudnia. W tym roku można wejść do tunelu wewnątrz i zrobić zdjęcie. Połącz wizytę z istniejącym jarmarkiem.",
+      "de": "Die Stadt dokumentierte das Einschalten am 4. Dezember. Ein Tunnel im Baum bietet dieses Jahr einen Fotostopp. Mit dem bestehenden Weihnachtsmarkt verbinden.",
+      "cs": "Město doložilo rozsvícení stromu 4. prosince. Letos lze vstoupit do tunelu uvnitř a pořídit fotografii. Návštěvu spojte se stávajícím vánočním trhem."
+    },
+    "articleUrl": "/news/2026-12-07.html#tree",
+    "sourceUrls": [
+      "https://www.wroclaw.pl/dla-mieszkanca/jarmark-bozonarodzeniowy-we-wroclawiu-2026-magiczna-chwila-na-rynku-choinka-juz-rozblysla"
+    ]
+  },
+  {
+    "id": "weekly-2026-12-07-carols",
+    "canonicalPlaceId": "hala",
+    "kind": "seasonal-event",
+    "status": "announced",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-08",
+    "eventStartDate": "2026-12-20",
+    "verifiedAt": "2026-12-07",
+    "title": {
+      "he": "קונצרט בהיכל המאה: חלוקת כרטיסים ב־8 בדצמבר",
+      "en": "Centennial Hall carols: ticket collection on 8 December",
+      "pl": "Kolędowanie w Hali Stulecia: odbiór biletów 8 grudnia",
+      "de": "Weihnachtssingen: Kartenabholung am 8. Dezember",
+      "cs": "Koledy v Hale století: vstupenky 8. prosince"
+    },
+    "text": {
+      "he": "הקונצרט מתוכנן ל־20 בדצמבר ב־18:00. כרטיסים חינמיים יחולקו ב־8 בדצמבר, 13:00-16:00, בקופות ההיכל או עד גמר המלאי; עד ארבעה לאדם. ב־8 בדצמבר הוא מועד החלוקה, לא הקונצרט.\nHala Stulecia",
+      "en": "Concert planned for 20 December at 18:00. Collect free tickets at the hall on 8 December, 13:00-16:00 or while available; maximum four per person. 8 December is ticket collection, not the concert.",
+      "pl": "Koncert zaplanowano na 20 grudnia o 18:00. Bezpłatne bilety: kasa Hali 8 grudnia, 13:00-16:00 lub do wyczerpania puli, maksymalnie cztery na osobę. 8 grudnia odbiór, nie koncert.",
+      "de": "Konzert am 20. Dezember um 18:00 geplant. Kostenlose Karten am 8. Dezember, 13:00-16:00 an der Hallenkasse, solange verfügbar; maximal vier pro Person. Am 8. Dezember ist Kartenabholung, nicht das Konzert.",
+      "cs": "Koncert je plánován na 20. prosince v 18:00. Vstupenky zdarma: pokladna haly 8. prosince, 13:00-16:00 nebo do vyčerpání, nejvýše čtyři na osobu. 8. prosince je výdej, nikoli koncert."
+    },
+    "articleUrl": "/news/2026-12-07.html#carols",
+    "sourceUrls": [
+      "https://www.wroclaw.pl/go/wydarzenia/muzyka/1420472-wroclawskie-koledowanie",
+      "https://www.wroclaw.pl/kultura/wroclawskie-koledowanie-w-hali-stulecia-wieczor-pelen-muzyki-wzruszen-i-swiatecznej-atmosfery"
+    ],
+    "eventEndDate": "2026-12-20"
   }
 ].map(update => Object.freeze(update)));
