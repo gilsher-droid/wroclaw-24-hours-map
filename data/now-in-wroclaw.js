@@ -589,6 +589,185 @@
     "verifiedAt": "2026-11-30",
     "eventStartDate": "2026-11-28",
     "eventEndDate": "2026-12-04"
+  },
+  {
+    "id": "weekly-2026-12-07-vehicles",
+    "title": {
+      "he": "כלי התחבורה החגיגיים כבר נוסעים",
+      "en": "Festive tram and bus are in service",
+      "pl": "Świąteczny tramwaj i autobus już kursują",
+      "de": "Weihnachtliche Straßenbahn und Bus fahren",
+      "cs": "Vánoční tramvaj a autobus už jezdí"
+    },
+    "url": "https://www.wroclaw.pl/komunikacja/swiateczny-tramwaj-i-autobus-mpk-wroclaw-2026-jak-wygladaja-i-gdzie-je-sledzic-na-zywo-gps",
+    "startDate": "2026-12-07",
+    "endDate": "2026-12-13",
+    "category": "transport",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-07.html#vehicles",
+    "status": "confirmed",
+    "verifiedAt": "2026-12-07",
+    "eventStartDate": "2026-12-06"
+  },
+  {
+    "id": "weekly-2026-12-07-tree",
+    "title": {
+      "he": "עץ חג המולד בריינק כבר מואר",
+      "en": "The Rynek Christmas tree is illuminated",
+      "pl": "Choinka na Rynku już rozświetlona",
+      "de": "Der Weihnachtsbaum am Rynek leuchtet",
+      "cs": "Vánoční strom na Rynku už svítí"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/jarmark-bozonarodzeniowy-we-wroclawiu-2026-magiczna-chwila-na-rynku-choinka-juz-rozblysla",
+    "startDate": "2026-12-07",
+    "endDate": "2026-12-13",
+    "category": "event",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-07.html#tree",
+    "status": "confirmed",
+    "verifiedAt": "2026-12-07",
+    "eventStartDate": "2026-12-04",
+    "relatedCanonicalPlaceId": "rynek"
+  },
+  {
+    "id": "weekly-2026-12-07-lesnica",
+    "title": {
+      "he": "שוק חג מולד ליד טירת לשניצה מתוכנן מ־11 בדצמבר",
+      "en": "Leśnica castle market planned from 11 December",
+      "pl": "Jarmark przy Zamku w Leśnicy planowany od 11 grudnia",
+      "de": "Markt am Schloss Leśnica ab 11. Dezember geplant",
+      "cs": "Trh u zámku Leśnica plánován od 11. prosince"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/swiateczne-miasto-pod-zamkiem-w-lesnicy-jarmark-od-11-grudnia",
+    "startDate": "2026-12-07",
+    "endDate": "2026-12-13",
+    "category": "event",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-07.html#lesnica",
+    "status": "announced",
+    "verifiedAt": "2026-12-07",
+    "eventStartDate": "2026-12-11",
+    "eventEndDate": "2026-12-20",
+    "mapPlacement": "pending-verified-entrance-coordinates"
+  },
+  {
+    "id": "weekly-2026-12-07-carols",
+    "title": {
+      "he": "קונצרט בהיכל המאה: חלוקת כרטיסים ב־8 בדצמבר",
+      "en": "Centennial Hall carols: ticket collection on 8 December",
+      "pl": "Kolędowanie w Hali Stulecia: odbiór biletów 8 grudnia",
+      "de": "Weihnachtssingen: Kartenabholung am 8. Dezember",
+      "cs": "Koledy v Hale století: vstupenky 8. prosince"
+    },
+    "url": "https://www.wroclaw.pl/go/wydarzenia/muzyka/1420472-wroclawskie-koledowanie",
+    "startDate": "2026-12-07",
+    "endDate": "2026-12-13",
+    "category": "culture",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-07.html#carols",
+    "status": "announced",
+    "verifiedAt": "2026-12-07",
+    "eventStartDate": "2026-12-20",
+    "eventEndDate": "2026-12-20",
+    "relatedCanonicalPlaceId": "hala"
+  },
+  {
+    "id": "weekly-2026-12-07-kudowa",
+    "title": {
+      "he": "הרכבות לקודובה מתוכננות לחזור ב־13 בדצמבר",
+      "en": "Kudowa trains planned to return on 13 December",
+      "pl": "Pociągi do Kudowy mają wrócić 13 grudnia",
+      "de": "Züge nach Kudowa sollen am 13. Dezember zurückkehren",
+      "cs": "Vlaky do Kudowy se mají vrátit 13. prosince"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/13-grudnia-konczy-sie-remont-trasy-kolejowej-do-kudowy-zdroju",
+    "startDate": "2026-12-07",
+    "endDate": "2026-12-13",
+    "category": "transport",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-07.html#kudowa",
+    "status": "announced",
+    "verifiedAt": "2026-12-07",
+    "eventStartDate": "2026-12-13"
+  },
+  {
+    "id": "weekly-2026-12-07-dwarf",
+    "title": {
+      "he": "גמד חדש עם מסר של עזרה הדדית",
+      "en": "A new dwarf celebrates helping others",
+      "pl": "Nowy krasnal przypomina o pomaganiu",
+      "de": "Ein neuer Zwerg erinnert ans Helfen",
+      "cs": "Nový trpaslík připomíná pomoc druhým"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/nowy-krasnal-szlachetnej-paczki-paczeslaw-szlachetny-szkola-podstawowa-nr-22-wroclaw-zdjecia",
+    "startDate": "2026-12-07",
+    "endDate": "2026-12-13",
+    "category": "attraction",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-07.html#dwarf",
+    "status": "confirmed",
+    "verifiedAt": "2026-12-07",
+    "eventStartDate": "2026-12-04",
+    "mapPlacement": "pending-verified-entrance-coordinates"
+  },
+  {
+    "id": "weekly-2026-12-07-teatralny",
+    "title": {
+      "he": "החשמליות חזרו לכיכר התיאטרון",
+      "en": "Trams are back at Plac Teatralny",
+      "pl": "Tramwaje wróciły na plac Teatralny",
+      "de": "Straßenbahnen wieder am Plac Teatralny",
+      "cs": "Tramvaje se vrátily na Plac Teatralny"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/cichsza-reymonta-zielona-architektow-i-powrot-tramwajow-tydzien-wroclawskich-inwestycji",
+    "startDate": "2026-12-07",
+    "endDate": "2026-12-13",
+    "category": "transport",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-07.html#teatralny",
+    "status": "confirmed",
+    "verifiedAt": "2026-12-07",
+    "eventStartDate": "2026-12-05"
+  },
+  {
+    "id": "weekly-2026-12-07-weekend",
+    "title": {
+      "he": "למשפחות: משחק משימות ומופע אלפים בסוף השבוע",
+      "en": "Family plans: outdoor game and an elves show",
+      "pl": "Rodzinny weekend: gra terenowa i widowisko elfów",
+      "de": "Familienwochenende: Geländespiel und Elfenshow",
+      "cs": "Rodinný víkend: venkovní hra a představení elfů"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/jarmark-swiateczny-na-partynicach-kraina-koni-od-28-listopada-godziny-atrakcje",
+    "startDate": "2026-12-07",
+    "endDate": "2026-12-13",
+    "category": "event",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-07.html#weekend",
+    "status": "announced",
+    "verifiedAt": "2026-12-07",
+    "eventStartDate": "2026-12-12",
+    "eventEndDate": "2026-12-13",
+    "relatedCanonicalPlaceId": "rynek"
+  },
+  {
+    "id": "weekly-2026-12-07-airport",
+    "title": {
+      "he": "שדה התעופה מציין שיא לחודש נובמבר",
+      "en": "Airport reports a record November",
+      "pl": "Lotnisko notuje rekordowy listopad",
+      "de": "Flughafen meldet Novemberrekord",
+      "cs": "Letiště hlásí listopadový rekord"
+    },
+    "url": "https://www.wroclaw.pl/komunikacja/rekordowy-listopad-na-wroclawskim-lotnisku-po-raz-pierwszy-w-historii-ponad-360-tys-pasazerow",
+    "startDate": "2026-12-07",
+    "endDate": "2026-12-13",
+    "category": "airport",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-07.html#airport",
+    "status": "confirmed",
+    "verifiedAt": "2026-12-07",
+    "eventStartDate": "2026-12-03"
   }
 ].map(item => Object.freeze({ ...item, title: Object.freeze(item.title) })));
 })();
