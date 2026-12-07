@@ -55,7 +55,7 @@ class Payments(unittest.TestCase):
    except Exception:time.sleep(.1)
  def setUp(self):
   m.Approval.setUp(self)
-  request=json.loads(self.path.read_text());request['details']['days']=3;self.path.write_text(json.dumps(request))
+  request=json.loads(self.path.read_text());request['details']['days']=3;request['createdAt']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime());self.path.write_text(json.dumps(request))
   shutil.rmtree(self.private/'payments',ignore_errors=True)
   self.cfg={'enabled':True,'mode':'live','client_id':'synthetic-client-id-long-enough','client_secret':'synthetic-secret-long-enough','merchant_id':'MERCHANT12345','webhook_id':'WEBHOOK12345'}
   (self.private/'payments-config.php').write_text('<?php return '+self.php_array(self.cfg)+';')
@@ -72,6 +72,14 @@ class Payments(unittest.TestCase):
   q=json.loads((self.private/'payments/quotes'/f'{active}.json').read_text())
   body=self.get('?action=pay-owner')[1].decode();token=re.search(r'action=pay-quote&amp;token=('+q['id']+r'\.[a-f0-9]+)',body)[1]
   self.q=q;self.token=token;return q
+ def test_proposal_validity_is_capped_at_initial_request_deadline(self):
+  request=json.loads(self.path.read_text());received=int(time.time())-86400;request['createdAt']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(received));self.path.write_text(json.dumps(request))
+  q=self.quote();self.assertEqual(q['expiresAt'],received+172800)
+ def test_expired_request_cannot_receive_new_proposal(self):
+  self.assertEqual(self.pay('pay-activate')[0],200)
+  request=json.loads(self.path.read_text());request['createdAt']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-172801));self.path.write_text(json.dumps(request))
+  result=self.pay('pay-create',reference=self.ref,prices='GBP 36',scope='Synthetic scope',delivery='Synthetic delivery',cancellation='Synthetic terms',validDays='2',termsLanguageConfirmed='1')
+  self.assertEqual(result[0],409);self.assertNotIn('paymentQuote',json.loads(self.path.read_text()))
  def test_new_quote_locks_four_currency_totals_and_short_terms_without_altering_existing_quote(self):
   q=self.quote()
   self.assertEqual(q['prices'],{'EUR':'43.00','PLN':'188.00','GBP':'36.00','USD':'46.00'})
@@ -144,6 +152,7 @@ class Payments(unittest.TestCase):
   (self.private/'payments/quotes'/f'{self.q["id"]}.json').write_text(json.dumps(quote))
   args={'id':self.q['id'],'sentAt':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(old)),'receipt':'synthetic-message-cron','deliveryConfirmed':'1'}
   self.assertEqual(self.pay('pay-record-delivery',**args)[0],200)
+  request=json.loads(self.path.read_text());request['createdAt']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(old));self.path.write_text(json.dumps(request))
   self.assertEqual(self.pay('pay-retention-enable')[0],200)
   before={str(p):p.read_bytes() for folder in ['users','routes','albums'] if (self.private/folder).exists() for p in (self.private/folder).rglob('*') if p.is_file()}
   quote_bytes=(self.private/'payments/quotes'/f'{self.q["id"]}.json').read_bytes();calls=(self.root/'provider.json').read_bytes()
@@ -152,11 +161,10 @@ class Payments(unittest.TestCase):
    v=subprocess.run([m.m.module.PHP,str(cli),mode,str(self.private)],capture_output=True);self.assertEqual(v.returncode,0,v.stderr);return json.loads(v.stdout)
   preview=run('dry-run');self.assertEqual(preview['eligible'],1);self.assertEqual(preview['removed'],0)
   result=run('apply');self.assertEqual(result['removed'],1)
-  tombstone=json.loads(self.path.read_text());self.assertEqual(tombstone['status'],'archived-unpaid');self.assertNotIn('details',tombstone)
-  archived=json.loads((self.queue/'unpaid-archive'/f'{tombstone["archiveKey"]}.json').read_text());self.assertEqual(archived['record']['details']['email'],'synthetic@example.invalid')
+  self.assertFalse(self.path.exists());self.assertFalse((self.queue/'unpaid-archive').exists())
   self.assertEqual(run('apply')['removed'],0)
   for path,content in before.items():self.assertEqual(pathlib.Path(path).read_bytes(),content)
-  self.assertEqual((self.private/'payments/quotes'/f'{self.q["id"]}.json').read_bytes(),quote_bytes);self.assertEqual((self.root/'provider.json').read_bytes(),calls)
+  self.assertFalse((self.private/'payments/quotes'/f'{self.q["id"]}.json').exists());self.assertEqual((self.root/'provider.json').read_bytes(),calls)
 
  def test_visible_paypal_section_is_localized_and_does_not_create_order(self):
   self.quote()

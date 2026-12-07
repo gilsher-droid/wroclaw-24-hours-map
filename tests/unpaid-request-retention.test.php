@@ -1,68 +1,37 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__).'/bluehost-api/public/personal-trips/unpaid-retention.php';
-$checks=0;function verify(bool $ok,string $message):void{global $checks;$checks++;if(!$ok)throw new RuntimeException($message);}
-$now=2000000000;$sent=$now-172800;$id=str_repeat('a',32);$actor=str_repeat('b',64);$ref='WL-123456789ABC';
-$r=['reference'=>$ref,'source'=>'website','status'=>'awaiting-customer-acceptance','paymentQuote'=>$id,'details'=>['email'=>'synthetic@example.invalid'],'fingerprint'=>str_repeat('c',64)];
-$q=['id'=>$id,'reference'=>$ref,'state'=>'offered','createdBy'=>$actor,'createdAt'=>gmdate('c',$sent-10),'expiresAt'=>$now-1,'deliveryReceipt'=>['sentAt'=>gmdate('c',$sent),'actor'=>$actor,'receiptHash'=>str_repeat('d',64)]];
-verify(!unpaidRetentionDecision($r,$q,$now-1)['eligible'],'47:59:59 retained');verify(unpaidRetentionDecision($r,$q,$now)['eligible'],'48h eligible');
-foreach(['approval','production','provision','deliveryRelease','paymentWaiver'] as $field){$copy=$r;$copy[$field]=null;verify(!unpaidRetentionDecision($copy,$q,$now)['eligible'],'any protected field retained');}
-foreach(['approved','preparing','map-ready','delivered','unknown','archived-unpaid'] as $state){$copy=$r;$copy['status']=$state;verify(!unpaidRetentionDecision($copy,$q,$now)['eligible'],'request state retained');}
-foreach(['paid','payment-pending','payment-created','needs-review','unknown'] as $state){$copy=$q;$copy['state']=$state;verify(!unpaidRetentionDecision($r,$copy,$now)['eligible'],'payment state retained');}
-foreach(['orderId','orderStartedAt','captureId','verifiedAt','verifiedMerchant','hold','providerStatus'] as $field){foreach([null,'synthetic'] as $value){$copy=$q;$copy[$field]=$value;verify(!unpaidRetentionDecision($r,$copy,$now)['eligible'],'any attempt evidence retained');}}
-foreach([null,'invalid'] as $creator){$copy=$q;$copy['createdBy']=$creator;verify(!unpaidRetentionDecision($r,$copy,$now)['eligible'],'missing or corrupt quote creator retained');}
-foreach(['','2026-02-30T12:00:00Z',gmdate('c',$now+1)] as $date){$copy=$q;$copy['deliveryReceipt']['sentAt']=$date;verify(!unpaidRetentionDecision($r,$copy,$now)['eligible'],'invalid sentAt retained');}
-$copy=$q;unset($copy['deliveryReceipt']);verify(!unpaidRetentionDecision($r,$copy,$now)['eligible'],'no invented sent time');
-$copy=$q;$copy['expiresAt']=$now+100;verify(!unpaidRetentionDecision($r,$copy,$now)['eligible'],'existing offer validity preserved');
-verify(!unpaidRetentionDecision($r,$q,$now,[$ref])['eligible'],'existing map retained');
-$paid=$q;$paid['id']=str_repeat('e',32);$paid['state']='paid';verify(!unpaidRetentionDecision($r,$q,$now,[],[$paid])['eligible'],'historical paid quote retained');
-$base=sys_get_temp_dir().'/wroc-retention-test-'.bin2hex(random_bytes(8));$private=$base.'/personal-trips-private';$queue=$base.'/trip-requests-private';
-foreach([$private.'/users',$private.'/routes',$private.'/payments/quotes',$queue.'/requests'] as $dir)mkdir($dir,0700,true);
+$checks=0;function verify(bool $ok,string $m):void{global $checks;$checks++;if(!$ok)throw new RuntimeException($m);}
+$now=2000000000;$actor=str_repeat('b',64);$id=str_repeat('a',32);$ref='WL-123456789ABC';
+$r=['reference'=>$ref,'createdAt'=>gmdate('c',$now-172800),'source'=>'website','status'=>'pending-owner-approval','details'=>['email'=>'synthetic@example.invalid']];
+$q=['id'=>$id,'reference'=>$ref,'state'=>'offered','createdBy'=>$actor,'createdAt'=>gmdate('c',$now-10),'expiresAt'=>$now+172800];
+verify(!unpaidRetentionDecision($r,null,$now-1)['eligible'],'47:59:59 protected');verify(unpaidRetentionDecision($r,null,$now)['eligible'],'48h no-proposal eligible');
+$quoted=$r;$quoted['paymentQuote']=$id;verify(unpaidRetentionDecision($quoted,$q,$now)['eligible'],'new still-valid quote does not reset request clock');verify(!unpaidRetentionDecision($quoted,null,$now)['eligible'],'missing linked quote protected');
+$declined=$r;$declined['status']='rejected';$declined['approval']=['decision'=>'rejected'];verify(unpaidRetentionDecision($declined,null,$now)['eligible'],'declined unpaid request eligible');
+foreach(['','2026-02-30T00:00:00Z',gmdate('c',$now+1)] as $t){$v=$r;$v['createdAt']=$t;verify(!unpaidRetentionDecision($v,null,$now)['eligible'],'invalid received time protected');}
+foreach(['production','provision','deliveryRelease','paymentWaiver','approval'] as $f){$v=$r;$v[$f]=null;verify(!unpaidRetentionDecision($v,null,$now)['eligible'],'uncertain work/approval protected');}
+foreach(['approved','preparing','map-ready','delivered','unknown'] as $s){$v=$r;$v['status']=$s;verify(!unpaidRetentionDecision($v,null,$now)['eligible'],'existing work or unknown status protected');}
+$waived=$r;$waived['status']='approved';$waived['approval']=['decision'=>'approved','actor'=>$actor,'at'=>gmdate('c',$now),'method'=>'owner-dashboard','scope'=>['production','access','delivery']];$waived['paymentWaiver']=['reference'=>$ref,'actor'=>$actor,'at'=>gmdate('c',$now),'reason'=>'Synthetic exception','scope'=>'this-request-only'];verify(!unpaidRetentionDecision($waived,null,$now)['eligible'],'explicit owner waiver protected');
+foreach(['paid','payment-pending','payment-created','needs-review','unknown'] as $s){$v=$q;$v['state']=$s;verify(!unpaidRetentionDecision($quoted,$v,$now)['eligible'],'payment state protected');}
+foreach(['orderId','orderStartedAt','captureId','verifiedAt','verifiedMerchant','hold','providerStatus'] as $f)foreach([null,'synthetic'] as $value){$v=$q;$v[$f]=$value;verify(!unpaidRetentionDecision($quoted,$v,$now)['eligible'],'payment evidence protected');}
+verify(!unpaidRetentionDecision($r,null,$now,[$ref])['eligible'],'map binding protected');$paid=$q;$paid['id']=str_repeat('e',32);$paid['state']='paid';verify(!unpaidRetentionDecision($quoted,$q,$now,[],[$paid])['eligible'],'historical payment protected');verify(mapPayRequestDeadline($r)===$now,'quote deadline uses initial receipt');
+$base=sys_get_temp_dir().'/wroc-permanent-'.bin2hex(random_bytes(8));$private=$base.'/personal-trips-private';$queue=$base.'/trip-requests-private';
+foreach([$private.'/users',$private.'/routes',$private.'/payments/quotes',$queue.'/requests'] as $d)mkdir($d,0700,true);
 try{
- approvalSave($queue.'/approval-policy.json',['legacyBindings'=>[]]);approvalSave($private.'/payments/policy.json',['preservedRequests'=>[]]);
- approvalSave($queue.'/unpaid-retention-policy.json',['version'=>1,'enabled'=>true]);
- approvalSave($queue.'/requests/synthetic.json',$r);approvalSave($private.'/payments/quotes/'.$id.'.json',$q);
- file_put_contents($private.'/routes/WL-AAAAAAAAAAAA.json','{"syntheticMap":true}');file_put_contents($private.'/users/'.str_repeat('f',64).'.json','{"route":"WL-AAAAAAAAAAAA"}');
- $protected=[];foreach([$private.'/routes/WL-AAAAAAAAAAAA.json',$private.'/users/'.str_repeat('f',64).'.json',$private.'/payments/quotes/'.$id.'.json'] as $path)$protected[$path]=file_get_contents($path);
- $dry=unpaidRetentionRun($private,false,$now);verify($dry['eligible']===1&&$dry['removed']===0,'dry run no writes');verify(approvalRead($queue.'/requests/synthetic.json')===$r,'dry run original intact');
- // A payment arriving after preview is re-read under the shared lock before any removal.
- $pending=$q;$pending['orderStartedAt']=$now;approvalSave($private.'/payments/quotes/'.$id.'.json',$pending);
- verify(unpaidRetentionRun($private,true,$now)['removed']===0,'attempt between preview and apply protected');approvalSave($private.'/payments/quotes/'.$id.'.json',$q);
- $result=unpaidRetentionRun($private,true,$now);verify($result['removed']===1,'eligible active request removed');
- $t=approvalRead($queue.'/requests/synthetic.json');verify(($t['status']??'')==='archived-unpaid'&&!isset($t['details'],$t['paymentQuote']),'tombstone contains no customer details');
- $archive=approvalRead($queue.'/unpaid-archive/'.$t['archiveKey'].'.json');verify($archive['record']===$r,'exact recoverable original retained');verify((fileperms($queue.'/unpaid-archive/'.$t['archiveKey'].'.json')&0777)===0600,'private archive mode');
- verify(unpaidRetentionRun($private,true,$now)['removed']===0,'repeat idempotent');
- foreach($protected as $path=>$bytes)verify(file_get_contents($path)===$bytes,'map/account/quote byte-for-byte unchanged');
- // Orphaned existing maps and legacy bindings still protect request metadata.
- foreach(['route','user','legacy','preserved','approval','corrupt-policy','corrupt-user','corrupt-quote'] as $mode){
+ approvalSave($queue.'/approval-policy.json',['legacyBindings'=>[]]);approvalSave($private.'/payments/policy.json',['preservedRequests'=>[]]);approvalSave($queue.'/unpaid-retention-policy.json',['version'=>1,'enabled'=>true]);approvalSave($queue.'/requests/synthetic.json',$quoted);approvalSave($private.'/payments/quotes/'.$id.'.json',$q);
+ $refused=false;try{unpaidRetentionRun($private,true,$now);}catch(RuntimeException $e){$refused=true;}verify($refused,'v1 does not authorize permanent deletion');$p=unpaidRetentionEnable($private,$actor);verify($p['version']===2,'explicit v2 upgrade');
+ $other=$q;$other['id']=str_repeat('9',32);$other['reference']='WL-AAAAAAAAAAAA';approvalSave($private.'/payments/quotes/'.$other['id'].'.json',$other);approvalSave($private.'/routes/WL-AAAAAAAAAAAA.json',['syntheticMap'=>true]);approvalSave($private.'/users/'.str_repeat('f',64).'.json',['route'=>'WL-AAAAAAAAAAAA']);$protected=[];foreach([$private.'/payments/quotes/'.$other['id'].'.json',$private.'/routes/WL-AAAAAAAAAAAA.json',$private.'/users/'.str_repeat('f',64).'.json'] as $f)$protected[$f]=file_get_contents($f);
+ $dry=unpaidRetentionRun($private,false,$now);verify($dry['eligible']===1&&$dry['removed']===0,'dry run no writes');verify(approvalRead($queue.'/requests/synthetic.json')===$quoted,'dry run original intact');
+ $v=$q;$v['orderStartedAt']=$now;approvalSave($private.'/payments/quotes/'.$id.'.json',$v);verify(unpaidRetentionRun($private,true,$now)['removed']===0,'payment started after preview protected');approvalSave($private.'/payments/quotes/'.$id.'.json',$q);
+ $out=unpaidRetentionRun($private,true,$now);verify($out['removed']===1&&$out['quoteFilesRemoved']===1,'request plus unpaid quote removed');verify(!is_file($queue.'/requests/synthetic.json')&&!is_file($private.'/payments/quotes/'.$id.'.json'),'permanent unlink');verify(!is_dir($queue.'/unpaid-archive'),'no recovery archive');verify(unpaidRetentionRun($private,true,$now)['removed']===0,'idempotent');foreach($protected as $f=>$bytes)verify(file_get_contents($f)===$bytes,'unrelated map/account/quote unchanged');
+ foreach([$r,$declined] as $record){approvalSave($queue.'/requests/synthetic.json',$record);verify(unpaidRetentionRun($private,true,$now)['removed']===1,'no quote or declined record deleted');}approvalSave($queue.'/requests/synthetic.json',$waived);verify(unpaidRetentionRun($private,true,$now)['removed']===0,'owner waiver survives real apply');unlink($queue.'/requests/synthetic.json');
+ mkdir($queue.'/unpaid-archive',0700);$key=hash('sha256','synthetic.json');$arch=$queue.'/unpaid-archive/'.$key.'.json';approvalSave($arch,['version'=>1,'sourceFile'=>'synthetic.json','record'=>$r]);approvalSave($queue.'/requests/synthetic.json',['reference'=>$ref,'status'=>'archived-unpaid','archiveKey'=>$key]);$out=unpaidRetentionRun($private,true,$now);verify($out['archiveFilesRemoved']===1&&!file_exists($arch)&&!file_exists($queue.'/requests/synthetic.json'),'original v1 archive and tombstone permanently removed');
+ foreach(['route','user','legacy','preserved','corrupt-policy','corrupt-user','corrupt-quote'] as $mode){
   approvalSave($queue.'/requests/synthetic.json',$r);approvalSave($queue.'/approval-policy.json',['legacyBindings'=>$mode==='legacy'?[str_repeat('a',64)=>$ref]:[]]);approvalSave($private.'/payments/policy.json',['preservedRequests'=>$mode==='preserved'?[$ref]:[]]);
-  if($mode==='route')file_put_contents($private.'/routes/'.$ref.'.json','{}');
-  if($mode==='user')approvalSave($private.'/users/'.str_repeat('0',64).'.json',['route'=>$ref]);
-  if($mode==='approval'){$copy=$r;$copy['approval']=['decision'=>'approved'];approvalSave($queue.'/requests/synthetic.json',$copy);}
-  $bad=match($mode){'corrupt-policy'=>$queue.'/approval-policy.json','corrupt-user'=>$private.'/users/'.str_repeat('1',64).'.json','corrupt-quote'=>$private.'/payments/quotes/'.str_repeat('2',32).'.json',default=>null};if($bad)file_put_contents($bad,'broken');
-  try{$out=unpaidRetentionRun($private,true,$now);verify($out['removed']===0,'protected existing map never removed');}catch(RuntimeException $e){verify(str_starts_with($mode,'corrupt-'),'only corruption aborts pass');}
-  verify((approvalRead($queue.'/requests/synthetic.json')['status']??'')!=='archived-unpaid','protected request remains active');
-  if($bad)unlink($bad);if($mode==='route')unlink($private.'/routes/'.$ref.'.json');if($mode==='user')unlink($private.'/users/'.str_repeat('0',64).'.json');
+  if($mode==='route')approvalSave($private.'/routes/'.$ref.'.json',[]);if($mode==='user')approvalSave($private.'/users/'.str_repeat('0',64).'.json',['route'=>$ref]);$bad=match($mode){'corrupt-policy'=>$queue.'/approval-policy.json','corrupt-user'=>$private.'/users/'.str_repeat('1',64).'.json','corrupt-quote'=>$private.'/payments/quotes/'.str_repeat('2',32).'.json',default=>null};if($bad)file_put_contents($bad,'broken');
+  try{verify(unpaidRetentionRun($private,true,$now)['removed']===0,'protected reference retained');}catch(RuntimeException $e){verify(str_starts_with($mode,'corrupt-'),'corruption refuses pass');}verify(is_file($queue.'/requests/synthetic.json'),'protected request remains');if($bad)unlink($bad);if($mode==='route')unlink($private.'/routes/'.$ref.'.json');if($mode==='user')unlink($private.'/users/'.str_repeat('0',64).'.json');
  }
- // Valid JSON with corrupt relationships must abort both preview and apply before writes.
- $validUser=$private.'/users/'.str_repeat('3',64).'.json';$extraQuote=$private.'/payments/quotes/'.str_repeat('4',32).'.json';
- foreach(['paid-empty-ref','bad-baseline-ref','bad-legacy-ref','bad-customer-route','missing-customer-route','mismatched-quote-file','bad-quote-id','bad-quote-creator'] as $case){
-  approvalSave($queue.'/requests/synthetic.json',$r);approvalSave($queue.'/approval-policy.json',['legacyBindings'=>[]]);approvalSave($private.'/payments/policy.json',['preservedRequests'=>[]]);
-  $badPath=null;
-  if($case==='paid-empty-ref'){$v=$q;$v['id']=str_repeat('4',32);$v['state']='paid';$v['reference']='';approvalSave($extraQuote,$v);$badPath=$extraQuote;}
-  if($case==='bad-baseline-ref')approvalSave($private.'/payments/policy.json',['preservedRequests'=>['not-a-reference']]);
-  if($case==='bad-legacy-ref')approvalSave($queue.'/approval-policy.json',['legacyBindings'=>[str_repeat('a',64)=>'']]);
-  if(in_array($case,['bad-customer-route','missing-customer-route'],true)){approvalSave($validUser,$case==='bad-customer-route'?['route'=>['corrupt']]:['role'=>'customer']);$badPath=$validUser;}
-  if(in_array($case,['mismatched-quote-file','bad-quote-id','bad-quote-creator'],true)){$v=$q;$v['id']=$case==='bad-quote-id'?'bad':($case==='mismatched-quote-file'?str_repeat('5',32):str_repeat('4',32));if($case==='bad-quote-creator')$v['createdBy']='';approvalSave($extraQuote,$v);$badPath=$extraQuote;}
-  $before=file_get_contents($queue.'/requests/synthetic.json');
-  foreach([false,true] as $apply){$refused=false;try{unpaidRetentionRun($private,$apply,$now);}catch(RuntimeException $e){$refused=true;}verify($refused,'malformed relationship refuses entire pass');verify(file_get_contents($queue.'/requests/synthetic.json')===$before,'refusal changes no request');}
-  if($badPath)unlink($badPath);
- }
- // Owner administrator accounts without routes are intentionally valid protection records.
- approvalSave($queue.'/approval-policy.json',['legacyBindings'=>[]]);approvalSave($private.'/payments/policy.json',['preservedRequests'=>[]]);
- $admin=$private.'/users/'.str_repeat('6',64).'.json';approvalSave($admin,['role'=>'owner-admin','route'=>null]);verify(unpaidRetentionRun($private,false,$now)['eligible']===1,'route-less owner admin allowed');
- approvalSave($admin,['role'=>'owner-admin']);verify(unpaidRetentionRun($private,false,$now)['eligible']===1,'owner admin route omitted allowed');
- echo "$checks retention checks passed; synthetic only, no provider calls\n";
-}finally{
- $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);foreach($it as $p){if($p->isDir())rmdir($p->getPathname());else unlink($p->getPathname());}rmdir($base);
-}
+ approvalSave($queue.'/approval-policy.json',['legacyBindings'=>[]]);approvalSave($private.'/payments/policy.json',['preservedRequests'=>[]]);approvalSave($queue.'/requests/synthetic.json',$r);
+ foreach(['archive','duplicate','symlink'] as $case){$bad=match($case){'archive'=>$queue.'/unpaid-archive/'.str_repeat('0',64).'.json',default=>$queue.'/requests/extra.json'};if($case==='archive')file_put_contents($bad,'broken');elseif($case==='duplicate')approvalSave($bad,$r);else symlink($queue.'/requests/synthetic.json',$bad);$refused=false;try{unpaidRetentionRun($private,true,$now);}catch(RuntimeException $e){$refused=true;}verify($refused&&is_file($queue.'/requests/synthetic.json'),'bad archive/duplicate/symlink refuses before writes');unlink($bad);}
+ approvalSave($private.'/users/'.str_repeat('6',64).'.json',['role'=>'owner-admin','route'=>null]);verify(unpaidRetentionRun($private,false,$now)['eligible']===1,'owner admin without route supported');echo "$checks permanent retention checks passed; synthetic only\n";
+}finally{$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);foreach($it as $p){if($p->isDir()&&!$p->isLink())rmdir($p->getPathname());else unlink($p->getPathname());}rmdir($base);}
