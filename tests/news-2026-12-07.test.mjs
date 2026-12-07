@@ -36,3 +36,11 @@ test('Five sourced language pages preserve the image and local preview language'
  }
  assert.equal(createHash('sha256').update(fs.readFileSync('assets/news/2026-12-07-wroc-love-original.png')).digest('hex'),'bd3bb06a0760c5db9dafb264e56b738ea042296be98b7838abd2cc33131137fe');
 });
+test('Dwarf paragraphs retain complete dates and street abbreviations',()=>{
+ const expected={pl:['4 grudnia','SP nr 22','ul. Karpnickiej'],de:['4. Dezember','Grundschule 22','Karpnicka'],cs:['4. prosince','školou č. 22','ulici Karpnicka'],en:['4 December','Primary School 22','Karpnicka Street'],he:['ב־4 בדצמבר','בית ספר 22','Karpnicka']};
+ for(const [lang,phrases] of Object.entries(expected)){
+  const page=fs.readFileSync('news/2026-12-07'+(lang==='he'?'':'-'+lang)+'.html','utf8');
+  const paragraph=page.match(/<article id="dwarf"[\s\S]*?<\/article>/)[0];
+  for(const phrase of phrases)assert.ok(paragraph.includes(phrase),lang+' missing '+phrase);
+ }
+});
