@@ -75,44 +75,35 @@ a first real customer payment; do not claim a live paid transaction was tested
 without an actual receipt.
 
 
-## Protected unpaid-request retention
+## Permanent unpaid-request deletion (v2)
 
-Unpaid requests leave the active queue only after 48 hours from a verified
-proposal delivery receipt recorded by an authenticated owner. Creating a quote,
-copying its link, receiving a request or viewing the proposal does not record
-sending. Record the actual UTC sent time and outbound message receipt in the
-proposal screen; the receipt is stored as a hash and resending cannot reset time.
-No historical delivery timestamps are inferred. Existing proposals keep their
-stored validity; a still-valid proposal is always retained. New proposals have at
-most two days of validity so cleanup cannot remove a still-payable offer.
+Owner policy: website requests expire 48 hours after their initial `createdAt`,
+including requests with no proposal, no verified mail delivery or a prior decline.
+Resending or creating a proposal does not reset this deadline. New proposals are
+capped at the request deadline. Existing proposal validity does not delay v2 cleanup.
 
-The shared request lock serializes cleanup with approval, order creation,
-capture and webhook updates. Every approval/production/provision/delivery or
-waiver marker protects the request, even if malformed. Existing route filenames,
-user bindings, legacy bindings and preserved-payment baselines protect requests
-independently. Any payment attempt or review evidence in any quote for the
-request protects it indefinitely; provider 404, timeout or pending states are
-never interpreted as non-payment. Missing/corrupt protection data stops cleanup.
+A v2 activation through the authenticated owner payment page is required; a v1
+policy cannot silently authorize permanent deletion. Install `unpaid-retention.php`,
+`payments.php` and `payment-dispatch.php` together before activation. The existing
+CLI tool uses these installed files and must run every five minutes, for example:
 
-Removal is recoverable: the original private request is verified in
-`trip-requests-private/unpaid-archive/` before an atomic minimal tombstone replaces
-the active record. Personal details leave the active queue; the tombstone prevents
-old payment links and production actions from reviving the request. Private
-quotes remain unchanged for financial audit. No user, route, album, credentials,
-payment configuration or provider record is written. Do not purge the archive.
-An operator can restore the original request from this private envelope only
-through a separately authorized recovery operation.
+```cron
+*/5 * * * * /usr/local/bin/php /path/to/api_wroc_love/tools/unpaid-request-retention.php apply /path/to/api_wroc_love/personal-trips-private
+```
 
-Install `tools/unpaid-request-retention.php` outside the document root beside
-`public/`, and the reviewed public PHP dependencies first. Run a CLI `dry-run`
-against the existing private directory before enabling the policy in the owner
-proposal page. Enable only after reviewing the aggregate result and protections.
-Schedule the CLI `apply` mode every 15 minutes in the existing hosting cron
-manager, with the existing private directory as its second argument. Cleanup is
-eligible at 48 hours and executes on the next successful scheduled run; each run
-removes at most 100 requests and emits aggregate counts only. Failures retain
-requests and require review. The owner page shows the last successful run.
+Only definitively unpaid requests are eligible. Preserve explicit owner waivers,
+valid owner approvals, existing maps/accounts and legacy bindings. Any paid quote,
+pending/started payment, provider receipt or unresolved review in the full quote
+history protects the request. Invalid timestamps, missing quotes, malformed
+relationships or corrupt protection storage fail closed. No provider transaction,
+refund, map creation or customer message is performed by cleanup.
 
-Validate `php tests/unpaid-request-retention.test.php` and
-`python3 tests/personal-map-payments.test.py`. All fixtures are synthetic and
-provider transport is replaced only in the isolated test copy.
+Under the shared intake/payment/approval lock, deletion permanently unlinks matching
+unpaid quote files, request files and any original v1 retention archive. No archive,
+tombstone or backup of customer content is created. Only aggregate counters and time
+are retained. Eligible records are processed at the next successful scheduled run,
+up to 100 per run; dry-run mode never writes. A filesystem failure is reported, not
+misrepresented as a successful cleanup.
+
+Validate with `php tests/unpaid-request-retention.test.php` and the payment tests.
+All test records are synthetic.

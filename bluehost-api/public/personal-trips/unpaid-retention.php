@@ -17,25 +17,22 @@ function unpaidRetentionDecision(array $r,?array $q,int $now,array $protectedRef
  $ref=$r['reference']??'';
  if(!is_string($ref)||!preg_match('/^WL-[A-Z0-9]{12}$/D',$ref)||($r['source']??'')!=='website')return $hold('preserve-legacy-or-owner-request');
  if(in_array($ref,$protectedRefs,true))return $hold('existing-map-or-preserved-request');
- foreach(['approval','production','provision','deliveryRelease','paymentWaiver'] as $field)if(array_key_exists($field,$r))return $hold('owner-approved-or-existing-work');
- if(!in_array($r['status']??'', ['pending-owner-approval','awaiting-customer-acceptance','awaiting-payment'],true))return $hold('unknown-or-protected-request-state');
- if(!$q||($r['paymentQuote']??'')!==($q['id']??null)||($q['reference']??'')!==$ref)return $hold('missing-or-mismatched-quote');
- if(!is_string($q['id']??null)||!preg_match('/^[a-f0-9]{32}$/D',$q['id'])||!is_string($q['createdBy']??null)||!preg_match('/^[a-f0-9]{64}$/D',$q['createdBy']))return $hold('quote-integrity-unavailable');
- if(unpaidRetentionPaymentHold($q))return $hold('payment-or-review');
+ if(mapPayWaived($r)||approvalGranted($r))return $hold('owner-approved');
+ if(array_key_exists('approval',$r)&&($r['approval']['decision']??null)!=='rejected')return $hold('approval-review');
+ foreach(['production','provision','deliveryRelease','paymentWaiver'] as $field)if(array_key_exists($field,$r))return $hold('owner-approved-or-existing-work');
+ if(!in_array($r['status']??'', ['pending-owner-approval','awaiting-customer-acceptance','awaiting-payment','rejected'],true))return $hold('unknown-or-protected-request-state');
+ if(array_key_exists('paymentQuote',$r)&&(!$q||($r['paymentQuote']??null)!==($q['id']??null)||($q['reference']??null)!==$ref))return $hold('missing-or-mismatched-quote');
+ if($q&&(($q['reference']??null)!==$ref||unpaidRetentionPaymentHold($q)))return $hold('payment-or-review');
  foreach($history as $other)if(($other['reference']??'')===$ref&&unpaidRetentionPaymentHold($other))return $hold('historical-payment-or-review');
- $sent=$q['deliveryReceipt']??null;
- if(!is_array($sent)||!preg_match('/^[a-f0-9]{64}$/D',(string)($sent['actor']??''))||!preg_match('/^[a-f0-9]{64}$/D',(string)($sent['receiptHash']??'')))return $hold('verified-delivery-missing');
- $at=unpaidRetentionTime($sent['sentAt']??null);$created=unpaidRetentionTime($q['createdAt']??null);
- if($at===null||$created===null||$at<$created||$at>$now)return $hold('invalid-delivery-time');
- $deadline=$at+UNPAID_RETENTION_SECONDS;
+ $received=unpaidRetentionTime($r['createdAt']??null);
+ if($received===null||$received>$now)return $hold('invalid-request-time');
+ $deadline=$received+UNPAID_RETENTION_SECONDS;
  if($now<$deadline)return ['eligible'=>false,'reason'=>'within-48-hours','deadline'=>$deadline];
- // Existing proposals keep their original promised validity. Never retire a payable offer.
- if(!is_int($q['expiresAt']??null)||$q['expiresAt']>=$now)return $hold('proposal-still-valid');
- return ['eligible'=>true,'reason'=>'expired-unpaid-no-payment-attempt','deadline'=>$deadline];
+ return ['eligible'=>true,'reason'=>'unpaid-48-hours-from-request','deadline'=>$deadline];
 }
 function unpaidRetentionFiles(string $dir): array {
- if(!is_dir($dir)||!is_readable($dir))throw new RuntimeException('Protection storage unavailable');
- $files=glob($dir.'/*.json');if($files===false)throw new RuntimeException('Protection storage unavailable');return $files;
+ if(is_link($dir)||!is_dir($dir)||!is_readable($dir))throw new RuntimeException('Protection storage unavailable');
+ $files=glob($dir.'/*.json');if($files===false)throw new RuntimeException('Protection storage unavailable');foreach($files as $path)if(is_link($path)||!is_readable($path))throw new RuntimeException('Unsafe storage file');return $files;
 }
 function unpaidRetentionContext(string $private): array {
  $refs=[];$queue=approvalDir($private);
@@ -77,36 +74,69 @@ function unpaidRetentionRecordDelivery(string $private,string $actor,string $id,
 }
 function unpaidRetentionEnable(string $private,string $actor): array {
  if(!preg_match('/^[a-f0-9]{64}$/D',$actor))throw new InvalidArgumentException('Owner required.');
- return approvalLocked($private,function()use($private,$actor){unpaidRetentionContext($private);$path=approvalDir($private).'/unpaid-retention-policy.json';$old=approvalRead($path);if($old)return $old;if(is_file($path))throw new RuntimeException('Policy unavailable');$p=['version'=>1,'enabled'=>true,'activatedAt'=>gmdate('c'),'actor'=>$actor,'seconds'=>UNPAID_RETENTION_SECONDS];approvalSave($path,$p);return $p;});
+ return approvalLocked($private,function()use($private,$actor){
+  unpaidRetentionContext($private);$path=approvalDir($private).'/unpaid-retention-policy.json';$old=approvalRead($path);
+  if(($old['version']??null)===2&&($old['enabled']??false)===true)return $old;
+  if(is_file($path)&&!$old)throw new RuntimeException('Policy unavailable');
+  $p=['version'=>2,'enabled'=>true,'activatedAt'=>gmdate('c'),'actor'=>$actor,'seconds'=>UNPAID_RETENTION_SECONDS,'clock'=>'request-createdAt','deletion'=>'permanent'];approvalSave($path,$p);return $p;
+ });
+}
+// Collect every active/original archived request before any writes. Archives are not backups for v2.
+function unpaidRetentionInventory(string $private): array {
+ $queue=approvalDir($private);$items=[];
+ foreach(unpaidRetentionFiles($queue.'/requests') as $path){
+  $r=approvalRead($path);$ref=$r['reference']??null;
+  if(!$r||!is_string($ref)||!preg_match('/^WL-[A-Z0-9]{12}$/D',$ref))throw new RuntimeException('Request identity unavailable');
+  if(isset($items[$ref]))throw new RuntimeException('Duplicate request identity');
+  $items[$ref]=['record'=>$r,'paths'=>[$path],'tombstone'=>($r['status']??'')==='archived-unpaid'];
+ }
+ $archive=$queue.'/unpaid-archive';
+ if(is_link($archive))throw new RuntimeException('Unsafe archive');
+ if(is_dir($archive))foreach(unpaidRetentionFiles($archive) as $path){
+  $e=approvalRead($path);$r=$e['record']??null;$ref=$r['reference']??null;
+  if(!is_array($r)||!is_string($ref)||!preg_match('/^WL-[A-Z0-9]{12}$/D',$ref)||!is_string($e['sourceFile']??null)||basename($e['sourceFile'])!==$e['sourceFile']
+     ||!hash_equals(hash('sha256',$e['sourceFile']),basename($path,'.json')))throw new RuntimeException('Archive identity unavailable');
+  if(isset($items[$ref])){
+   $i=$items[$ref];
+   if($i['tombstone']){
+    if(($i['record']['archiveKey']??null)!==basename($path,'.json')||basename($i['paths'][0])!==$e['sourceFile'])throw new RuntimeException('Archive binding unavailable');
+    $items[$ref]['record']=$r;$items[$ref]['tombstone']=false;
+   }elseif($i['record']!==$r)throw new RuntimeException('Conflicting archived request');
+   $items[$ref]['paths'][]=$path;
+  }else $items[$ref]=['record'=>$r,'paths'=>[$path],'tombstone'=>false];
+ }
+ return $items;
 }
 function unpaidRetentionRun(string $private,bool $apply=false,?int $now=null): array {
  $now??=time();
  return approvalLocked($private,function()use($private,$apply,$now){
   $policy=approvalRead(approvalDir($private).'/unpaid-retention-policy.json');
-  $active=$policy&&($policy['enabled']??false)===true&&($policy['version']??null)===1;
-  if($apply&&!$active)throw new RuntimeException('Retention is not activated');
+  $active=$policy&&($policy['enabled']??false)===true&&($policy['version']??null)===2
+    &&($policy['clock']??null)==='request-createdAt'&&($policy['deletion']??null)==='permanent';
+  if($apply&&!$active)throw new RuntimeException('Permanent retention v2 is not activated');
   $ctx=unpaidRetentionContext($private);$quotes=[];foreach($ctx['history'] as $q)$quotes[$q['id']]=$q;
-  $counts=['scanned'=>0,'eligible'=>0,'removed'=>0,'protected'=>0,'applied'=>$apply,'active'=>(bool)$active,'at'=>gmdate('c',$now)];
-  // All writers creating orders, recording provider results or approving maps use this same lock.
-  foreach(glob(approvalDir($private).'/requests/*.json')?:[] as $path){
-   if(is_link($path))throw new RuntimeException('Unexpected queue link');
-   $r=approvalRead($path);$counts['scanned']++;
-   if(!$r){$counts['protected']++;continue;}
-   $quoteId=$r['paymentQuote']??null;
-   $decision=unpaidRetentionDecision($r,is_string($quoteId)?($quotes[$quoteId]??null):null,$now,$ctx['protectedRefs'],$ctx['history']);
+  $inventory=unpaidRetentionInventory($private);
+  $counts=['version'=>2,'clock'=>'request-createdAt','deletion'=>'permanent','scanned'=>0,'eligible'=>0,'removed'=>0,'quoteFilesRemoved'=>0,'archiveFilesRemoved'=>0,'protected'=>0,'applied'=>$apply,'active'=>(bool)$active,'at'=>gmdate('c',$now)];
+  // The same lock protects intake, payment initiation/reconciliation and owner approval.
+  foreach($inventory as $ref=>$item){
+   $r=$item['record'];$counts['scanned']++;
+   if($item['tombstone']){$counts['protected']++;continue;}
+   $id=$r['paymentQuote']??null;
+   $decision=unpaidRetentionDecision($r,is_string($id)?($quotes[$id]??null):null,$now,$ctx['protectedRefs'],$ctx['history']);
    if(!$decision['eligible']){$counts['protected']++;continue;}$counts['eligible']++;if(!$apply)continue;
-   $archive=approvalDir($private).'/unpaid-archive';if(!is_dir($archive)&&!mkdir($archive,0700))throw new RuntimeException('Archive unavailable');
-   if(is_link($archive)||!chmod($archive,0700))throw new RuntimeException('Archive unavailable');
-   $key=hash('sha256',basename($path));$saved=$archive.'/'.$key.'.json';if(is_link($saved))throw new RuntimeException('Unexpected archive link');
-   $envelope=['version'=>1,'sourceFile'=>basename($path),'removedAt'=>gmdate('c',$now),'deadline'=>gmdate('c',$decision['deadline']),'record'=>$r];
-   if(is_file($saved)){$old=approvalRead($saved);if(($old['record']??null)!==$r)throw new RuntimeException('Archive conflict');}
-   else approvalSave($saved,$envelope);
-   if((approvalRead($saved)['record']??null)!==$r)throw new RuntimeException('Archive verification failed');
-   // Atomic, recoverable logical deletion. No map, account, album or quote file is written.
-   $t=['reference'=>$r['reference'],'source'=>'website','status'=>'archived-unpaid','approvalRequired'=>true,'archiveKey'=>$key,'retiredAt'=>gmdate('c',$now)];
-   if(isset($r['fingerprint']))$t['fingerprint']=$r['fingerprint'];
-   approvalSave($path,$t);$counts['removed']++;if($counts['removed']>=100)break;
+   // Remove only definitively unpaid quote files for this exact request; no provider calls or refunds.
+   // Quotes go first so a partial filesystem failure cannot leave a payable orphaned offer.
+   foreach($ctx['history'] as $q)if($q['reference']===$ref){
+    $path=$private.'/payments/quotes/'.$q['id'].'.json';
+    if(!unlink($path))throw new RuntimeException('Unpaid quote deletion failed');$counts['quoteFilesRemoved']++;
+   }
+   foreach($item['paths'] as $path){
+    if(!unlink($path))throw new RuntimeException('Request deletion failed');
+    if(dirname($path)===approvalDir($private).'/unpaid-archive')$counts['archiveFilesRemoved']++;
+   }
+   $counts['removed']++;if($counts['removed']>=100)break;
   }
+  // Aggregate receipt only: no names, emails, request content or recoverable copies.
   if($apply)approvalSave(approvalDir($private).'/unpaid-retention-last-run.json',$counts);
   return $counts;
  });
