@@ -59,11 +59,14 @@ function place_analytics_write(array $rows, bool $test=false, ?string $directory
     $cutoff=(new DateTimeImmutable('today',new DateTimeZone('Europe/Warsaw')))->modify('-90 days')->format('Y-m-d');
     foreach(glob($directory.'/*.json')?:[] as $old) if(preg_match('/^(?:test-)?(\d{4}-\d{2}-\d{2})\.json$/',basename($old),$m)&&$m[1]<$cutoff) @unlink($old);
 }
-function place_analytics_report(int $days=7, ?string $directory=null, bool $test=false): array {
+function place_analytics_report(int $days=7, ?string $directory=null, bool $test=false, ?string $end=null): array {
     $directory=$directory??place_analytics_dir();$rows=[];$totals=[];$daily=[];$first=null;$updated=null;
-    $start=(new DateTimeImmutable('today',new DateTimeZone('Europe/Warsaw')))->modify('-'.($days-1).' days')->format('Y-m-d');
+    $today=new DateTimeImmutable('today',new DateTimeZone('Europe/Warsaw'));$end=$end??$today->format('Y-m-d');
+    $endDate=DateTimeImmutable::createFromFormat('!Y-m-d',$end,new DateTimeZone('Europe/Warsaw'));
+    if(!$endDate||$endDate->format('Y-m-d')!==$end||$endDate>$today||$endDate<$today->modify('-90 days'))throw new InvalidArgumentException('Invalid report end');
+    $start=$endDate->modify('-'.($days-1).' days')->format('Y-m-d');
     foreach(glob($directory.'/*.json')?:[] as $file) {
-        if(!preg_match($test?'/^test-(\d{4}-\d{2}-\d{2})\.json$/':'/^(\d{4}-\d{2}-\d{2})\.json$/',basename($file),$m)||$m[1]<$start||$m[1]>(new DateTimeImmutable('today',new DateTimeZone('Europe/Warsaw')))->format('Y-m-d')) continue;
+        if(!preg_match($test?'/^test-(\d{4}-\d{2}-\d{2})\.json$/':'/^(\d{4}-\d{2}-\d{2})\.json$/',basename($file),$m)||$m[1]<$start||$m[1]>$end) continue;
         $handle=fopen($file,'r');if(!$handle||!flock($handle,LOCK_SH)) throw new RuntimeException('Report unavailable');
         try {$day=json_decode(stream_get_contents($handle),true,512,JSON_THROW_ON_ERROR);} finally {flock($handle,LOCK_UN);fclose($handle);}
         $first=$first===null?$day['firstRecordedAt']:min($first,$day['firstRecordedAt']);$updated=$updated===null?$day['updatedAt']:max($updated,$day['updatedAt']);
@@ -74,5 +77,5 @@ function place_analytics_report(int $days=7, ?string $directory=null, bool $test
             $totals[$event]=($totals[$event]??0)+$r['count'];$daily[$m[1]][$event]=($daily[$m[1]][$event]??0)+$r['count'];
         }
     }
-    return ['schema'=>1,'test'=>$test,'source'=>'First-party consented event counters','timezone'=>'Europe/Warsaw','days'=>$days,'start'=>$start,'end'=>(new DateTimeImmutable('now',new DateTimeZone('Europe/Warsaw')))->format('Y-m-d'),'firstRecordedAt'=>$first,'updatedAt'=>$updated,'generatedAt'=>gmdate('c'),'totals'=>$totals,'daily'=>$daily,'rows'=>array_values($rows)];
+    return ['schema'=>1,'test'=>$test,'source'=>'First-party consented event counters','timezone'=>'Europe/Warsaw','days'=>$days,'start'=>$start,'end'=>$end,'firstRecordedAt'=>$first,'updatedAt'=>$updated,'generatedAt'=>gmdate('c'),'totals'=>$totals,'daily'=>$daily,'rows'=>array_values($rows)];
 }
