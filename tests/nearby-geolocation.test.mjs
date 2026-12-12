@@ -45,8 +45,8 @@ test('Normal entry requests GPS once, centres the map on success and allows a fr
  r.get('nearby-locate').onclick();assert.equal(r.calls(),2);
 });
 test('Denial or missing GPS restores manual mode without a retry loop',()=>{
- const r=runtime();r.callbacks().error();assert.equal(r.calls(),1);assert.equal(r.get('nearby-locate').disabled,false);assert.match(r.get('nearby-error').textContent,/unavailable/);assert.match(r.get('nearby-centre-note').textContent,/Manual/);
- const noGps=runtime(false,'?lang=en',false);assert.equal(noGps.calls(),0);assert.match(noGps.get('nearby-error').textContent,/unavailable/);assert.equal(noGps.get('nearby-locate').disabled,false);
+ const r=runtime();r.callbacks().error();assert.equal(r.calls(),1);assert.equal(r.get('nearby-locate').disabled,false);assert.match(r.get('nearby-error').textContent,/could not provide/);assert.match(r.get('nearby-centre-note').textContent,/Manual/);
+ const noGps=runtime(false,'?lang=en',false);assert.equal(noGps.calls(),0);assert.match(noGps.get('nearby-error').textContent,/cannot provide/);assert.equal(noGps.get('nearby-locate').disabled,false);
 });
 test('An explicit public place keeps its centre and does not request GPS until asked',()=>{
  const r=runtime(false,'?lang=en&place=one');assert.equal(r.calls(),0);assert.match(r.get('nearby-count').textContent,/1 /);assert.match(r.get('nearby-centre-note').textContent,/Manual/);
@@ -77,4 +77,29 @@ test('A public place backlink opens its exact marker without requesting device l
  const r=runtime(true,'?lang=pl&place=one');assert.equal(r.calls(),0);assert.equal(r.fetches(),0);
  assert.equal(r.layers.filter(layer=>layer.opens===1).length,1);
  assert.deepEqual(Array.from(r.views.at(-1)),[0,0]);
+});
+
+
+test('Location failures distinguish permission, provider and timeout and expose recovery without retry loops',()=>{
+ for(const [code,reason]of [[1,/permission was not granted/],[2,/could not provide/],[3,/timed out/]]){
+  const r=runtime();r.callbacks().error({code,message:'PRIVATE PROVIDER DETAIL'});
+  assert.match(r.get('nearby-error').textContent,reason);assert.match(r.get('nearby-error').textContent,/choose a point on the map/);
+  assert.equal(r.get('nearby-error').textContent.includes('PRIVATE'),false);
+  assert.equal(r.get('nearby-search-options').open,true);assert.equal(r.calls(),1);assert.equal(r.fetches(),0);
+  r.get('nearby-locate').onclick();assert.equal(r.calls(),2);
+  r.callbacks().error({code});r.get('nearby-manual').onclick();assert.equal(r.get('nearby-error').textContent,'');
+ }
+});
+test('Both nearby surfaces share five-language iPhone recovery without misdiagnosing a timeout as denial',()=>{
+ const block=file=>readFileSync(file,'utf8').split('// Location recovery:')[1].split('// End location recovery.')[0];
+ const publicBlock=block('nearby.js');assert.equal(publicBlock,block('map-nearby.js'));
+ assert.equal(readFileSync('map-nearby.js','utf8'),readFileSync('bluehost-api/public/personal-trips/map-nearby.js','utf8'));
+ for(const language of ['he','en','pl','de','cs']){
+  const context={navigator:{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)'}};vm.createContext(context);
+  vm.runInContext(publicBlock.slice(publicBlock.indexOf('function locationHelp')),context);
+  const messages=[0,1,2,3].map(code=>context.locationHelp(language,code));
+  assert.equal(new Set(messages).size,4);for(const message of messages){assert.ok(message.split('\n').length===3);assert.ok(message.length>150);}
+  if(language!=='he')for(const message of messages)assert.ok(!/[\u0590-\u05ff]/.test(message));
+ }
+ const source=readFileSync('map-nearby.js','utf8');assert.match(source,/error=>.*showLocationError\(error\?\.code/);assert.match(source,/data-nb-error role="alert"/);
 });
