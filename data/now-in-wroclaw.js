@@ -768,6 +768,147 @@
     "status": "confirmed",
     "verifiedAt": "2026-12-07",
     "eventStartDate": "2026-12-03"
+  },
+  {
+    "id": "weekly-2026-12-14-flowering-jungle",
+    "title": {
+      "he": "הג׳ונגל הפורח מתוכנן ל־19 בדצמבר",
+      "en": "Flowering Jungle planned from 19 December",
+      "pl": "Kwitnąca Dżungla od 19 grudnia",
+      "de": "Blühender Dschungel ab 19. Dezember geplant",
+      "cs": "Kvetoucí džungle plánována od 19. prosince"
+    },
+    "url": "https://www.wroclaw.pl/go/wydarzenia/rozrywka/1420701-kwitnaca-dzungla-ogrod-botaniczny-uwr",
+    "startDate": "2026-12-14",
+    "endDate": "2026-12-20",
+    "category": "culture",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-14.html#flowering-jungle",
+    "status": "announced",
+    "verifiedAt": "2026-12-14",
+    "eventStartDate": "2026-12-19",
+    "eventEndDate": "2027-01-31",
+    "relatedCanonicalPlaceId": "wroclaw-botanical-garden"
+  },
+  {
+    "id": "weekly-2026-12-14-rail-timetable",
+    "title": {
+      "he": "לוח רכבות חדש בתוקף מ־13 בדצמבר",
+      "en": "New rail timetable effective from 13 December",
+      "pl": "Nowy rozkład od 13 grudnia",
+      "de": "Neuer Bahnfahrplan seit 13. Dezember",
+      "cs": "Nový jízdní řád od 13. prosince"
+    },
+    "url": "https://kolejedolnoslaskie.pl/nowy-rozklad-jazdy-bariera-20-milionow-kilometrow-kd-peknie-w-2027-roku/",
+    "startDate": "2026-12-14",
+    "endDate": "2026-12-20",
+    "category": "transport",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-14.html#rail-timetable",
+    "status": "confirmed",
+    "verifiedAt": "2026-12-14",
+    "eventStartDate": "2026-12-13"
+  },
+  {
+    "id": "weekly-2026-12-14-lesnica-market",
+    "title": {
+      "he": "שוק לשניצה כבר פועל, עד 20 בדצמבר",
+      "en": "Leśnica market is open until 20 December",
+      "pl": "Jarmark w Leśnicy już działa, do 20 grudnia",
+      "de": "Markt in Leśnica geöffnet bis 20. Dezember",
+      "cs": "Trh v Leśnici je otevřen do 20. prosince"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/jarmark-pod-zamkiem-swiateczne-miasto-lesnica-otwarcie-wigilia-zdjecia",
+    "startDate": "2026-12-14",
+    "endDate": "2026-12-20",
+    "category": "event",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-14.html#lesnica-market",
+    "status": "confirmed",
+    "verifiedAt": "2026-12-14",
+    "eventStartDate": "2026-12-11",
+    "eventEndDate": "2026-12-20",
+    "mapPlacement": "pending-verified-entrance-coordinates"
+  },
+  {
+    "id": "weekly-2026-12-14-hotel-ceremony",
+    "title": {
+      "he": "חנוכה רשמית למלון בעיר העתיקה",
+      "en": "Old Town hotel marks its official inauguration",
+      "pl": "Oficjalna inauguracja hotelu na Starym Mieście",
+      "de": "Offizielle Einweihung des Altstadthotels",
+      "cs": "Slavnostní otevření hotelu na Starém Městě"
+    },
+    "url": "https://www.wroclaw.pl/przedsiebiorczy-wroclaw/nowy-hotel-w-rynku-juz-otwarty",
+    "startDate": "2026-12-14",
+    "endDate": "2026-12-20",
+    "category": "attraction",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-14.html#hotel-ceremony",
+    "status": "confirmed",
+    "verifiedAt": "2026-12-14",
+    "eventStartDate": "2026-12-07",
+    "mapPlacement": "pending-verified-entrance-coordinates"
+  },
+  {
+    "id": "weekly-2026-12-14-garncarskie-restoration",
+    "title": {
+      "he": "חזיתות היסטוריות שוקמו ליד כיכר השוק",
+      "en": "Historic façades restored beside the Market Square",
+      "pl": "Odnowione kamienice przy Rynku",
+      "de": "Historische Fassaden am Marktplatz restauriert",
+      "cs": "Obnovené historické fasády u Rynku"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/przejscie-garncarskie-4-6-kamienica-po-remoncie",
+    "startDate": "2026-12-14",
+    "endDate": "2026-12-20",
+    "category": "culture",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-14.html#garncarskie-restoration",
+    "status": "confirmed",
+    "verifiedAt": "2026-12-14",
+    "eventStartDate": "2026-12-08",
+    "mapPlacement": "pending-verified-entrance-coordinates"
+  },
+  {
+    "id": "weekly-2026-12-14-tygiel-visitor-update",
+    "title": {
+      "he": "מוזיאון טיגייל: עדכון מחירים ויום שני חינמי",
+      "en": "Tygiel: prices and free individual Monday visits",
+      "pl": "Tygiel: ceny i bezpłatne poniedziałki indywidualnie",
+      "de": "Tygiel: Preise und montags freier Individualbesuch",
+      "cs": "Tygiel: ceny a pondělní vstup zdarma pro jednotlivce"
+    },
+    "url": "https://starakopalnia.pl/tygiel/",
+    "startDate": "2026-12-14",
+    "endDate": "2026-12-20",
+    "category": "culture",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-14.html#tygiel-visitor-update",
+    "status": "confirmed",
+    "verifiedAt": "2026-12-14",
+    "eventStartDate": "2026-12-14",
+    "eventEndDate": "2026-12-31"
+  },
+  {
+    "id": "weekly-2026-12-14-holiday-shopping",
+    "title": {
+      "he": "יום ראשון לקניות לפני חג המולד",
+      "en": "Shopping Sunday before Christmas",
+      "pl": "Niedziela handlowa przed świętami",
+      "de": "Einkaufssonntag vor Weihnachten",
+      "cs": "Nákupní neděle před Vánocemi"
+    },
+    "url": "https://krakow.pip.gov.pl/aktualnosci/dni-wolne-i-handel-w-niedziele-w-grudniu-2026-r?tmpl=pdf",
+    "startDate": "2026-12-14",
+    "endDate": "2026-12-20",
+    "category": "practical",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-14.html#holiday-shopping",
+    "status": "announced",
+    "verifiedAt": "2026-12-14",
+    "eventStartDate": "2026-12-20",
+    "eventEndDate": "2026-12-27"
   }
 ].map(item => Object.freeze({ ...item, title: Object.freeze(item.title) })));
 })();
