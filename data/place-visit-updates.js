@@ -427,5 +427,35 @@ window.WROC_PLACE_VISIT_UPDATES = Object.freeze([
       "https://www.wroclaw.pl/kultura/wroclawskie-koledowanie-w-hali-stulecia-wieczor-pelen-muzyki-wzruszen-i-swiatecznej-atmosfery"
     ],
     "eventEndDate": "2026-12-20"
+  },
+  {
+    "id": "weekly-2026-12-14-flowering-jungle",
+    "canonicalPlaceId": "wroclaw-botanical-garden",
+    "kind": "seasonal-event",
+    "status": "announced",
+    "validFrom": "2026-12-14",
+    "validTo": "2027-01-31",
+    "eventStartDate": "2026-12-19",
+    "eventEndDate": "2027-01-31",
+    "verifiedAt": "2026-12-14",
+    "title": {
+      "he": "הג׳ונגל הפורח מתוכנן ל־19 בדצמבר",
+      "en": "Flowering Jungle planned from 19 December",
+      "pl": "Kwitnąca Dżungla od 19 grudnia",
+      "de": "Blühender Dschungel ab 19. Dezember geplant",
+      "cs": "Kvetoucí džungle plánována od 19. prosince"
+    },
+    "text": {
+      "he": "תערוכת חממות עם יותר מ־4,000 צמחים פורחים מתוכננת ל־19 בדצמבר עד 31 בינואר. עדיין לא נפתחה.\nהגן הבוטני של אוניברסיטת ורוצלב\nכניסת החורף מרחוב\nŚwiętokrzyska\nכרטיס רגיל 30 זלוטי, מוזל 20. קופות עד 15:00; ביקור עד 16:00. סגור ב־24 וב־25 בדצמבר, ב־31 בדצמבר וב־1 בינואר. בדקו שעות עדכניות לפני ההגעה.",
+      "en": "The Botanical Garden plans a greenhouse exhibition with over 4,000 flowering plants, 19 December-31 January. Not open yet. Winter entrance: Świętokrzyska. Tickets: 30 zł regular, 20 zł reduced. Ticket sales end at 15:00; visits end at 16:00. Closed 24-25 and 31 December, and 1 January. Check current hours before visiting.",
+      "pl": "Ogród Botaniczny zapowiada wystawę w szklarniach z ponad 4 tysiącami kwitnących roślin, 19 grudnia-31 stycznia. Jeszcze nie działa. Wejście zimowe: ul. Świętokrzyska. Bilety: 30 zł normalny, 20 zł ulgowy. Kasy do 15:00, zwiedzanie do 16:00. Zamknięte 24-25 i 31 grudnia oraz 1 stycznia. Sprawdź aktualne godziny przed wizytą.",
+      "de": "Der Botanische Garten plant eine Gewächshausausstellung mit über 4.000 blühenden Pflanzen vom 19. Dezember bis 31. Januar. Noch nicht geöffnet. Wintereingang: Świętokrzyska. Eintritt: 30 zł regulär, 20 zł ermäßigt. Kasse bis 15:00, Besuch bis 16:00. Geschlossen am 24., 25. und 31. Dezember sowie 1. Januar. Aktuelle Zeiten vor dem Besuch prüfen.",
+      "cs": "Botanická zahrada plánuje výstavu ve sklenících s více než 4 000 kvetoucími rostlinami od 19. prosince do 31. ledna. Zatím není otevřena. Zimní vstup: Świętokrzyska. Vstupné 30 zł, zlevněné 20 zł. Pokladny do 15:00, návštěvy do 16:00. Zavřeno 24., 25. a 31. prosince a 1. ledna. Před návštěvou ověřte aktuální hodiny."
+    },
+    "articleUrl": "/news/2026-12-14.html#flowering-jungle",
+    "sourceUrls": [
+      "https://www.wroclaw.pl/go/wydarzenia/rozrywka/1420701-kwitnaca-dzungla-ogrod-botaniczny-uwr",
+      "https://www.wroclaw.pl/zielony-wroclaw/kwitnaca-dzungla-w-srodku-wroclawia-ogrod-botaniczny-zaprasza-zima-w-tropiki"
+    ]
   }
 ].map(update => Object.freeze(update)));
