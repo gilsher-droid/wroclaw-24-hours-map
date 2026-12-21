@@ -909,6 +909,184 @@
     "verifiedAt": "2026-12-14",
     "eventStartDate": "2026-12-20",
     "eventEndDate": "2026-12-27"
+  },
+  {
+    "id": "weekly-2026-12-21-christmas-visits",
+    "title": {
+      "he": "תכננו ביקור בחג המולד",
+      "en": "Plan a Christmas visit",
+      "pl": "Zaplanuj wizytę w święta",
+      "de": "Besuche an Weihnachten planen",
+      "cs": "Naplánujte vánoční návštěvu"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/swieta-bozego-narodzenia-2026-jak-beda-otwarte-wroclawskie-atrakcje",
+    "startDate": "2026-12-21",
+    "endDate": "2026-12-27",
+    "category": "practical",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-21.html#christmas-visits",
+    "status": "announced",
+    "verifiedAt": "2026-12-21",
+    "eventStartDate": "2026-12-24",
+    "eventEndDate": "2026-12-26"
+  },
+  {
+    "id": "weekly-2026-12-21-holiday-closures",
+    "title": {
+      "he": "השוק המרכזי והאטרקציות בחג",
+      "en": "Market and attraction closures",
+      "pl": "Jarmark i atrakcje w święta",
+      "de": "Markt und Attraktionen an Feiertagen",
+      "cs": "Trh a atrakce o svátcích"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/swieta-bozego-narodzenia-2026-jak-beda-otwarte-wroclawskie-atrakcje",
+    "startDate": "2026-12-21",
+    "endDate": "2026-12-27",
+    "category": "practical",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-21.html#holiday-closures",
+    "status": "announced",
+    "verifiedAt": "2026-12-21",
+    "eventStartDate": "2026-12-24",
+    "eventEndDate": "2026-12-26"
+  },
+  {
+    "id": "weekly-2026-12-21-flowering-jungle",
+    "title": {
+      "he": "הג׳ונגל הפורח כבר נפתח",
+      "en": "Flowering Jungle is open",
+      "pl": "Kwitnąca Dżungla już otwarta",
+      "de": "Blühender Dschungel ist geöffnet",
+      "cs": "Kvetoucí džungle je otevřená"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/kwitnaca-dzungla-w-ogrodzie-botanicznym-jak-tam-pieknie-zdjecia",
+    "startDate": "2026-12-21",
+    "endDate": "2026-12-27",
+    "category": "culture",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-21.html#flowering-jungle",
+    "status": "confirmed",
+    "verifiedAt": "2026-12-21",
+    "eventStartDate": "2026-12-19",
+    "eventEndDate": "2027-01-31",
+    "relatedCanonicalPlaceId": "wroclaw-botanical-garden"
+  },
+  {
+    "id": "weekly-2026-12-21-tourist-fee",
+    "title": {
+      "he": "אגרת התיירות תתחיל בפברואר",
+      "en": "Tourist fee starts in February",
+      "pl": "Opłata miejscowa od lutego",
+      "de": "Tourismusabgabe ab Februar",
+      "cs": "Pobytový poplatek od února"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/oplata-miejscowa-we-wroclawiu-podatek-turystyczny-2027",
+    "startDate": "2026-12-21",
+    "endDate": "2026-12-27",
+    "category": "practical",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-21.html#tourist-fee",
+    "status": "announced",
+    "verifiedAt": "2026-12-21",
+    "eventStartDate": "2027-02-01"
+  },
+  {
+    "id": "weekly-2026-12-21-airport-abc",
+    "title": {
+      "he": "12 שערי ביקורת גבולות פעילים",
+      "en": "12 automated border gates are operating",
+      "pl": "Działa 12 bramek granicznych",
+      "de": "12 automatische Grenzkontrollgates in Betrieb",
+      "cs": "Funguje 12 automatických hraničních bran"
+    },
+    "url": "https://www.gov.pl/web/dolnoslaski-uw/nowe-bramki-abc-na-wroclawskim-lotnisku-juz-dzialaja",
+    "startDate": "2026-12-21",
+    "endDate": "2026-12-27",
+    "category": "transport",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-21.html#airport-abc",
+    "status": "confirmed",
+    "verifiedAt": "2026-12-21",
+    "eventStartDate": "2026-12-18"
+  },
+  {
+    "id": "weekly-2026-12-21-christmas-transit",
+    "title": {
+      "he": "תחבורה מצומצמת בחג",
+      "en": "Reduced Christmas transport",
+      "pl": "Komunikacja świąteczna",
+      "de": "Weniger Verbindungen an Weihnachten",
+      "cs": "Omezená vánoční doprava"
+    },
+    "url": "https://www.wroclaw.pl/komunikacja/rozklad-jazdy-mpk-wroclaw-swieta-bozego-narodzenia-2026-i-nowy-rok-2027-tramwaje-i-autobusy",
+    "startDate": "2026-12-21",
+    "endDate": "2026-12-27",
+    "category": "transport",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-21.html#christmas-transit",
+    "status": "announced",
+    "verifiedAt": "2026-12-21",
+    "eventStartDate": "2026-12-24",
+    "eventEndDate": "2027-01-06"
+  },
+  {
+    "id": "weekly-2026-12-21-new-years-eve",
+    "title": {
+      "he": "מופע סילבסטר בכיכר החירות",
+      "en": "New Year concert at Plac Wolności",
+      "pl": "Sylwester na Placu Wolności",
+      "de": "Silvesterkonzert am Plac Wolności",
+      "cs": "Silvestr na náměstí Wolności"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/sylwester-2026-we-wroclawiu-wielki-koncert-z-gwiazdami-na-placu-wolnosci",
+    "startDate": "2026-12-21",
+    "endDate": "2026-12-27",
+    "category": "culture",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-21.html#new-years-eve",
+    "status": "announced",
+    "verifiedAt": "2026-12-21",
+    "eventStartDate": "2026-12-31",
+    "eventEndDate": "2027-01-01",
+    "mapPlacement": "pending-verified-entrance-coordinates"
+  },
+  {
+    "id": "weekly-2026-12-21-city-budget",
+    "title": {
+      "he": "תקציב 2027 אושר, הביצוע עוד לפניו",
+      "en": "2027 budget approved; delivery is ahead",
+      "pl": "Budżet 2027 uchwalony, realizacja przed nami",
+      "de": "Haushalt 2027 beschlossen, Umsetzung folgt",
+      "cs": "Rozpočet 2027 schválen, realizace teprve přijde"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/budzet-wroclawia-2027-uchwalony-jakie-inwestycje-i-wydatki",
+    "startDate": "2026-12-21",
+    "endDate": "2026-12-27",
+    "category": "city-update",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-21.html#city-budget",
+    "status": "announced",
+    "verifiedAt": "2026-12-21",
+    "eventStartDate": "2027-01-01"
+  },
+  {
+    "id": "weekly-2026-12-21-s8-construction",
+    "title": {
+      "he": "הכביש לקלודזקו עדיין בבנייה",
+      "en": "S8 towards Kłodzko remains under construction",
+      "pl": "S8 do Kłodzka nadal w budowie",
+      "de": "S8 nach Kłodzko weiter im Bau",
+      "cs": "S8 ke Kladsku se stále staví"
+    },
+    "url": "https://www.gov.pl/web/gddkia-wroclaw/sezon-zimowy-na-budowie-s8",
+    "startDate": "2026-12-21",
+    "endDate": "2026-12-27",
+    "category": "transport",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-21.html#s8-construction",
+    "status": "confirmed",
+    "verifiedAt": "2026-12-21",
+    "eventStartDate": "2026-12-18"
   }
 ].map(item => Object.freeze({ ...item, title: Object.freeze(item.title) })));
 })();
