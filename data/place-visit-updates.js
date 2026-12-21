@@ -434,7 +434,7 @@ window.WROC_PLACE_VISIT_UPDATES = Object.freeze([
     "kind": "seasonal-event",
     "status": "announced",
     "validFrom": "2026-12-14",
-    "validTo": "2027-01-31",
+    "validTo": "2026-12-20",
     "eventStartDate": "2026-12-19",
     "eventEndDate": "2027-01-31",
     "verifiedAt": "2026-12-14",
@@ -456,6 +456,37 @@ window.WROC_PLACE_VISIT_UPDATES = Object.freeze([
     "sourceUrls": [
       "https://www.wroclaw.pl/go/wydarzenia/rozrywka/1420701-kwitnaca-dzungla-ogrod-botaniczny-uwr",
       "https://www.wroclaw.pl/zielony-wroclaw/kwitnaca-dzungla-w-srodku-wroclawia-ogrod-botaniczny-zaprasza-zima-w-tropiki"
+    ],
+    "supersededBy": "weekly-2026-12-21-flowering-jungle"
+  },
+  {
+    "id": "weekly-2026-12-21-flowering-jungle",
+    "canonicalPlaceId": "wroclaw-botanical-garden",
+    "kind": "seasonal-event",
+    "status": "confirmed",
+    "validFrom": "2026-12-21",
+    "validTo": "2027-01-31",
+    "eventStartDate": "2026-12-19",
+    "eventEndDate": "2027-01-31",
+    "verifiedAt": "2026-12-21",
+    "title": {
+      "he": "הג׳ונגל הפורח כבר נפתח",
+      "en": "Flowering Jungle is open",
+      "pl": "Kwitnąca Dżungla już otwarta",
+      "de": "Blühender Dschungel ist geöffnet",
+      "cs": "Kvetoucí džungle je otevřená"
+    },
+    "text": {
+      "he": "תערוכת הגן הבוטני נפתחה ב־19 בדצמבר ותימשך עד 31 בינואר, עם יותר מ־4,000 צמחים פורחים. סגור ב־24-25 וב־31 בדצמבר וב־1 בינואר. המקורות חלוקים בין 09:00 ל־10:00 לפתיחה; בדקו מול הגן לפני הגעה מוקדמת.\nKwitnąca Dżungla",
+      "en": "The Botanical Garden exhibition opened on 19 December and runs until 31 January, with over 4,000 flowering plants. Closed 24-25 and 31 December and 1 January. Sources disagree between 09:00 and 10:00 opening; check with the garden before an early visit.",
+      "pl": "Wystawa w Ogrodzie Botanicznym otworzyła się 19 grudnia i potrwa do 31 stycznia: ponad 4 tysiące kwitnących roślin. Nieczynna 24-25 i 31 grudnia oraz 1 stycznia. Źródła podają otwarcie 9:00 lub 10:00; przed wczesną wizytą sprawdź w ogrodzie.",
+      "de": "Die Ausstellung im Botanischen Garten ist seit 19. Dezember geöffnet und läuft bis 31. Januar: über 4.000 blühende Pflanzen. Geschlossen am 24.-25. und 31. Dezember sowie 1. Januar. Quellen nennen 09:00 oder 10:00 als Öffnung; vor frühem Besuch beim Garten nachfragen.",
+      "cs": "Výstava v botanické zahradě otevřela 19. prosince a potrvá do 31. ledna: přes 4 000 kvetoucích rostlin. Zavřeno 24.-25. a 31. prosince a 1. ledna. Zdroje uvádějí otevření v 9:00 nebo 10:00; před časnou návštěvou ověřte u zahrady."
+    },
+    "articleUrl": "/news/2026-12-21.html#flowering-jungle",
+    "sourceUrls": [
+      "https://www.wroclaw.pl/dla-mieszkanca/kwitnaca-dzungla-w-ogrodzie-botanicznym-jak-tam-pieknie-zdjecia",
+      "https://www.wroclaw.pl/go/wydarzenia/rozrywka/1420701-kwitnaca-dzungla-ogrod-botaniczny-uwr"
     ]
   }
 ].map(update => Object.freeze(update)));
