@@ -5,6 +5,23 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("../analytics.js", import.meta.url), "utf8");
 
+test("Google click IDs reach only the consented Google page URL without private query data", () => {
+  const state = page("https://wroc-love.com/?lang=en&gclid=Google_fixture-123&wbraid=braid_fixture&utm_source=youtube&email=private%40example.com", { ga4MeasurementId: "G-ABC123" });
+  assert.equal(state.calls().length, 0);
+  assert.equal(state.storage.size, 0);
+  state.window.WROC_ANALYTICS.setConsent({ analytics: true, marketing: false });
+  const config = state.calls().find(c => c[0] === "config")[2];
+  const url = new URL(config.page_location);
+  assert.equal(url.searchParams.get("gclid"), "Google_fixture-123");
+  assert.equal(url.searchParams.get("wbraid"), "braid_fixture");
+  assert.equal(url.searchParams.has("email"), false);
+  assert.equal(JSON.stringify([...state.storage]).includes("Google_fixture"), false);
+  assert.equal(state.calls().some(c => c[0] === "event" && (c[2].gclid || c[2].wbraid)), false);
+  const bad = page("https://wroc-love.com/?gclid=private%40example.com", { ga4MeasurementId: "G-ABC123" });
+  bad.window.WROC_ANALYTICS.setConsent({ analytics: true });
+  assert.equal(JSON.stringify(bad.calls()).includes("private"), false);
+});
+
 function page(url, config = {}, storage = new Map(), environment = {}) {
   const location = new URL(url);
   const scripts = [];
