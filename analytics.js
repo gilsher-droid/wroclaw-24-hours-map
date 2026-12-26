@@ -80,8 +80,7 @@
     return productByPage[url.pathname.split("/").pop()] || null;
   }
 
-  function incomingAttribution() {
-    const params = new URLSearchParams(location.search);
+  function attributionTokens(params) {
     const attribution = {};
     for (const key of utmKeys) {
       const value = params.get(key)?.trim();
@@ -89,6 +88,28 @@
       if (value && /^[a-z0-9][a-z0-9._~-]{0,99}$/i.test(value)) attribution[key] = value;
     }
     return attribution;
+  }
+
+  function incomingAttribution() {
+    return attributionTokens(new URLSearchParams(location.search));
+  }
+
+  const pageStartedAt = Date.now();
+  let homepageArrivalConsumed = false;
+  function consentedHomepageArrival() {
+    if (!consent.analytics || homepageArrivalConsumed) return {};
+    homepageArrivalConsumed = true;
+    if (Date.now() < pageStartedAt || Date.now() - pageStartedAt >= 30 * 60 * 1000) return {};
+    // Recover only the immediately preceding public homepage, after consent.
+    // Nothing is stored or forwarded while the visitor has not opted in.
+    if (!Object.hasOwn(productByPage, location.pathname.replace("/products/interactive-maps/", "")) ||
+        !location.pathname.startsWith("/products/interactive-maps/")) return {};
+    try {
+      const from = new URL(document.referrer);
+      if (from.origin !== location.origin || from.username || from.password ||
+          !["/", "/index.html"].includes(from.pathname)) return {};
+      return attributionTokens(from.searchParams);
+    } catch (_) { return {}; }
   }
 
   function referrerSource() {
@@ -110,16 +131,23 @@
     if (pageArrival && (Date.now() - pageArrivalLastSeen >= 30 * 60 * 1000 || Date.now() < pageArrivalLastSeen)) pageArrival = undefined;
     if (!pageArrival) {
       const incoming = incomingAttribution(), referred = referrerSource();
-      let stored;
+      let stored, storedPresent = false;
       if (consent.analytics) {
-        try { stored = JSON.parse(sessionStorage.getItem("wroc-analytics-attribution") || "null"); } catch (_) { /* unavailable */ }
+        try {
+          const raw = sessionStorage.getItem("wroc-analytics-attribution");
+          storedPresent = raw !== null && raw !== undefined;
+          stored = JSON.parse(raw || "null");
+        } catch (_) { /* unavailable or invalid: do not revive a stored campaign */ }
       }
       const recent = stored && Number.isFinite(stored.lastSeen) && Date.now() - stored.lastSeen >= 0 && Date.now() - stored.lastSeen < 30 * 60 * 1000;
+      const homepage = !Object.keys(incoming).length && !referred && !storedPresent ? consentedHomepageArrival() : {};
+      homepageArrivalConsumed = true;
       if (Object.keys(incoming).length) pageArrival = { ...incoming, arrival_source: incoming.utm_source || "unknown", arrival_medium: incoming.utm_medium || "unknown", arrival_basis: "utm" };
       else if (referred) pageArrival = { arrival_source: referred.source, arrival_medium: referred.medium, arrival_basis: referred.basis };
       else if (recent && stored.values && typeof stored.values === "object") {
         pageArrival = Object.fromEntries([...utmKeys, "arrival_source", "arrival_medium", "arrival_basis"].filter(key => typeof stored.values[key] === "string" && /^[a-z0-9][a-z0-9._~-]{0,99}$/i.test(stored.values[key])).map(key => [key, stored.values[key]]));
       }
+      else if (Object.keys(homepage).length) pageArrival = { ...homepage, arrival_source: homepage.utm_source || "unknown", arrival_medium: homepage.utm_medium || "unknown", arrival_basis: "utm" };
       else pageArrival = { arrival_source: "direct_or_unknown", arrival_medium: "none", arrival_basis: "direct_or_unknown" };
     }
     pageArrivalLastSeen = Date.now();
@@ -268,6 +296,8 @@
     consent.analytics = next.analytics === true;
     consent.marketing = next.marketing === true;
     if (!consent.analytics) {
+      // An explicit refusal or withdrawal must not replay the previous arrival.
+      homepageArrivalConsumed = true;
       queue.length = 0;
       pageArrival = undefined;
       pageArrivalLastSeen = undefined;
