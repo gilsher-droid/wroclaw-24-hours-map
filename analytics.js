@@ -163,6 +163,12 @@
       if (key !== "lang") url.searchParams.delete(key);
     }
     for (const [key,value] of Object.entries(incomingAttribution())) url.searchParams.set(key,value);
+    // Keep Google's own opaque click identifiers in its consented page URL.
+    // They are not copied into first-party events, storage or internal links.
+    for (const key of ["gclid", "dclid", "gbraid", "wbraid"]) {
+      const value = query.get(key);
+      if (value && /^[a-z0-9._~-]{1,512}$/i.test(value)) url.searchParams.set(key, value);
+    }
     url.hash = "";
     return url.href;
   }

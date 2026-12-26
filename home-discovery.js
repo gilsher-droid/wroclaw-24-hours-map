@@ -17,11 +17,16 @@
  const guideEditions={he:'https://youtube.com/shorts/tEbmB6OWe90',en:'https://youtube.com/shorts/4EnO5yNkQxc'};
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const lang=()=>choices[document.documentElement.lang]?document.documentElement.lang:'en';
- window.WROC_HOME_DISCOVERY={guideEditions};
+ function mapEntry(language,search=''){
+  const l=choices[language]?language:'en',q=new URLSearchParams(search);
+  const winter=q.get('utm_source')==='youtube'&&q.get('utm_medium')==='paid_video'&&q.get('utm_campaign')==='wroc_winter_20261223'&&/^video_(he|en|pl|de|cs)$/.test(q.get('utm_content')||'');
+  return `/products/interactive-maps/${winter?'moshe':'map'}.html?lang=${l}#map`;
+ }
+ window.WROC_HOME_DISCOVERY={guideEditions,mapEntry};
  if(typeof document==='undefined')return;
  if(!document.body?.classList.contains('homepage'))return;
  function render(){const l=lang(),c=choices[l],hero=document.querySelector('main > .hero');
- hero.querySelector('.hero-copy').innerHTML=`<span class="eyebrow">${c.eyebrow}</span><h1>${l==='he'?'פחות זמן לתכנן.<br>יותר זמן להתאהב בעיר.':{en:'Less time planning.<br>More time falling in love with the city.',pl:'Mniej planowania.<br>Więcej czasu, by pokochać miasto.',de:'Weniger planen.<br>Mehr Zeit, die Stadt zu lieben.',cs:'Méně plánování.<br>Více času zamilovat si město.'}[l]}</h1><p>${c.lead}</p><div class="hero-actions"><a class="hd-primary" href="#map-library">${c.browse}</a></div>`;
+ hero.querySelector('.hero-copy').innerHTML=`<span class="eyebrow">${c.eyebrow}</span><h1>${l==='he'?'פחות זמן לתכנן.<br>יותר זמן להתאהב בעיר.':{en:'Less time planning.<br>More time falling in love with the city.',pl:'Mniej planowania.<br>Więcej czasu, by pokochać miasto.',de:'Weniger planen.<br>Mehr Zeit, die Stadt zu lieben.',cs:'Méně plánování.<br>Více času zamilovat si město.'}[l]}</h1><p>${c.lead}</p><div class="hero-actions"><a class="hd-primary" href="${mapEntry(l,location.search)}">${c.open}</a><a class="home-album-demo" href="#map-library">${c.browse}</a></div>`;
  const guide=hero.querySelector('.home-guide-intro');const source=guideEditions[l==='he'?'he':'en'];
  guide.innerHTML=`<img src="/assets/wuwa-estate-14.jpg" width="96" height="108" alt="" loading="lazy"><div><strong>${c.guide}</strong><small>${c.guideNote}</small><a class="home-guide-open" href="${source}" target="_blank" rel="noopener" data-guide-video-src="${source}" data-guide-video-lang="${l}" title="${c.guide}"><img src="/assets/logo.png" width="28" height="28" alt="">${c.openGuide||{he:'צפו בהדרכה לדוגמה',en:'Watch a sample guide',pl:'Obejrzyj fragment przewodnika',de:'Beispiel-Guide ansehen',cs:'Podívat se na ukázku průvodce'}[l]}</a></div>`;
  const personal=document.querySelector('#personal-service');if(personal){personal.className='personal-service-banner home-personal-detail';personal.innerHTML=`<div><h2>${c.personal}</h2><p>${c.personalText}</p><ol>${c.personalSteps.map(x=>`<li>${x}</li>`).join('')}</ol><a class="hd-primary" href="/personal-trip.html?lang=${l}">${c.personalCta}</a><a class="home-album-demo" href="/personal-trip.html?lang=${l}#example">${albumLabels[l]}</a></div><div class="home-personal-demo"><strong>${c.demo}</strong><ol>${c.demoStops.map(x=>`<li>${x}</li>`).join('')}</ol></div>`;}}
