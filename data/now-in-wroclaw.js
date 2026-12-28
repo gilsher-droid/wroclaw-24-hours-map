@@ -1087,6 +1087,185 @@
     "status": "confirmed",
     "verifiedAt": "2026-12-21",
     "eventStartDate": "2026-12-18"
+  },
+  {
+    "id": "weekly-2026-12-28-new-years-eve",
+    "title": {
+      "he": "סילבסטר בכיכר החירות",
+      "en": "New Year’s Eve at Plac Wolności",
+      "pl": "Sylwester na Placu Wolności",
+      "de": "Silvester am Plac Wolności",
+      "cs": "Silvestr na Plac Wolności"
+    },
+    "url": "https://www.wroclaw.pl/go/wydarzenia/rozrywka/1420445-sylwestrowa-moc-przebojow",
+    "startDate": "2026-12-28",
+    "endDate": "2027-01-03",
+    "category": "culture",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-28.html#new-years-eve",
+    "status": "announced",
+    "verifiedAt": "2026-12-28",
+    "eventStartDate": "2026-12-31",
+    "eventEndDate": "2027-01-01",
+    "mapPlacement": "pending-verified-entrance-coordinates"
+  },
+  {
+    "id": "weekly-2026-12-28-nye-road-closures",
+    "title": {
+      "he": "חסימות בסילבסטר וחניון כיכר החירות",
+      "en": "New Year road and parking restrictions",
+      "pl": "Sylwestrowe zamknięcia ulic i parkingu",
+      "de": "Straßen- und Parkhaussperrungen zu Silvester",
+      "cs": "Silvestrovské uzavírky a parkování"
+    },
+    "url": "https://www.wroclaw.pl/komunikacja/sylwester-2026-we-wroclawiu-zmiany-w-komunikacji-zamkniete-ulice-objazdy-i-parkingi",
+    "startDate": "2026-12-28",
+    "endDate": "2027-01-03",
+    "category": "transport",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-28.html#nye-road-closures",
+    "status": "announced",
+    "verifiedAt": "2026-12-28",
+    "eventStartDate": "2026-12-31",
+    "eventEndDate": "2027-01-01"
+  },
+  {
+    "id": "weekly-2026-12-28-market-new-year",
+    "title": {
+      "he": "השוק סגור ביום השנה החדשה",
+      "en": "Market closed on New Year’s Day",
+      "pl": "Jarmark zamknięty w Nowy Rok",
+      "de": "Markt am Neujahrstag geschlossen",
+      "cs": "Trh na Nový rok zavřený"
+    },
+    "url": "https://www.jarmarkbozonarodzeniowy.com/",
+    "startDate": "2026-12-28",
+    "endDate": "2027-01-03",
+    "category": "practical",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-28.html#market-new-year",
+    "status": "announced",
+    "verifiedAt": "2026-12-28",
+    "eventStartDate": "2026-12-28",
+    "eventEndDate": "2027-01-07"
+  },
+  {
+    "id": "weekly-2026-12-28-new-year-transit",
+    "title": {
+      "he": "תחבורה בין החגים",
+      "en": "Transport over New Year",
+      "pl": "Komunikacja na przełomie roku",
+      "de": "Nahverkehr zum Jahreswechsel",
+      "cs": "Doprava na přelomu roku"
+    },
+    "url": "https://www.wroclaw.pl/komunikacja/rozklad-jazdy-mpk-wroclaw-swieta-bozego-narodzenia-2026-i-nowy-rok-2027-tramwaje-i-autobusy",
+    "startDate": "2026-12-28",
+    "endDate": "2027-01-03",
+    "category": "transport",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-28.html#new-year-transit",
+    "status": "announced",
+    "verifiedAt": "2026-12-28",
+    "eventStartDate": "2026-12-28",
+    "eventEndDate": "2027-01-03"
+  },
+  {
+    "id": "weekly-2026-12-28-wittiga-nativity",
+    "title": {
+      "he": "מיצג חג המולד ברחוב ויטיגה",
+      "en": "Living nativity at Wittiga",
+      "pl": "Żywa szopka na Wittiga",
+      "de": "Lebende Krippe an der Wittiga",
+      "cs": "Živý betlém na Wittiga"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/zywa-szopka-na-wittiga-po-raz-trzydziesty-bedzie-czynna-do-trzech-kroli",
+    "startDate": "2026-12-28",
+    "endDate": "2027-01-03",
+    "category": "culture",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-28.html#wittiga-nativity",
+    "status": "announced",
+    "verifiedAt": "2026-12-28",
+    "eventStartDate": "2026-12-24",
+    "eventEndDate": "2027-01-06"
+  },
+  {
+    "id": "weekly-2026-12-28-carol-procession",
+    "title": {
+      "he": "תהלוכת מזמורי חג ב־2 בינואר",
+      "en": "Carol procession on 2 January",
+      "pl": "Orszak kolędniczy 2 stycznia",
+      "de": "Sternsingerumzug am 2. Januar",
+      "cs": "Kolednický průvod 2. ledna"
+    },
+    "url": "https://www.wroclaw.pl/go/wydarzenia/rozrywka/1421200-orszak-koledniczy-i-warsztaty",
+    "startDate": "2026-12-28",
+    "endDate": "2027-01-03",
+    "category": "culture",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-28.html#carol-procession",
+    "status": "announced",
+    "verifiedAt": "2026-12-28",
+    "eventStartDate": "2027-01-02",
+    "eventEndDate": "2027-01-02"
+  },
+  {
+    "id": "weekly-2026-12-28-rail-design-tender",
+    "title": {
+      "he": "מכרז לתכנון צומת הרכבות",
+      "en": "Rail junction design tender",
+      "pl": "Przetarg na projekt węzła kolejowego",
+      "de": "Planungsausschreibung für den Bahnknoten",
+      "cs": "Soutěž na projekt železničního uzlu"
+    },
+    "url": "https://www.plk-sa.pl/o-nas/dla-mediow/informacja-prasowa/wroclawski-wezel-kolejowy-zmieni-swoje-oblicze-rusza-przetarg-na-dokumentacje-projektowa/",
+    "startDate": "2026-12-28",
+    "endDate": "2027-01-03",
+    "category": "transport",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-28.html#rail-design-tender",
+    "status": "announced",
+    "verifiedAt": "2026-12-28",
+    "eventStartDate": "2026-12-23"
+  },
+  {
+    "id": "weekly-2026-12-28-regional-budget",
+    "title": {
+      "he": "תקציב מחוז שלזיה התחתית ל־2027",
+      "en": "Lower Silesia’s 2027 budget",
+      "pl": "Budżet Dolnego Śląska na 2027",
+      "de": "Niederschlesiens Haushalt 2027",
+      "cs": "Rozpočet Dolního Slezska na rok 2027"
+    },
+    "url": "https://umwd.dolnyslask.pl/sejmik/aktualnosci/artykul/xxxiv-sesja-sejmiku-wojewodztwa-dolnoslaskiego-2/",
+    "startDate": "2026-12-28",
+    "endDate": "2027-01-03",
+    "category": "city-update",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-28.html#regional-budget",
+    "status": "announced",
+    "verifiedAt": "2026-12-28",
+    "eventStartDate": "2027-01-01"
+  },
+  {
+    "id": "weekly-2026-12-28-jawornik-tower",
+    "title": {
+      "he": "מגדל התצפית החדש עדיין מתוכנן",
+      "en": "New lookout tower remains planned",
+      "pl": "Nowa wieża pozostaje planem",
+      "de": "Neuer Aussichtsturm weiterhin geplant",
+      "cs": "Nová rozhledna je stále plánovaná"
+    },
+    "url": "https://www.wroclaw.pl/dla-mieszkanca/nowa-wieza-widokowa-stanie-na-jaworniku-wielkim-w-gorach-zlotych-to-czesc-miedzynarodowego-projektu",
+    "startDate": "2026-12-28",
+    "endDate": "2027-01-03",
+    "category": "attraction",
+    "priority": "important",
+    "articleUrl": "/news/2026-12-28.html#jawornik-tower",
+    "status": "announced",
+    "verifiedAt": "2026-12-28",
+    "eventStartDate": "2026-12-25",
+    "eventEndDate": "2027-06-30"
   }
 ].map(item => Object.freeze({ ...item, title: Object.freeze(item.title) })));
 })();
