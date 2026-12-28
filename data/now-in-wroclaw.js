@@ -1264,8 +1264,7 @@
     "articleUrl": "/news/2026-12-28.html#jawornik-tower",
     "status": "announced",
     "verifiedAt": "2026-12-28",
-    "eventStartDate": "2026-12-25",
-    "eventEndDate": "2027-06-30"
+    "eventStartDate": "2026-12-25"
   }
 ].map(item => Object.freeze({ ...item, title: Object.freeze(item.title) })));
 })();
